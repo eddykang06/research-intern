@@ -1,89 +1,53 @@
 # Operating rules for research agents
 
-These rules bind every agent working a direction. The project's goals, its
-criteria for choosing experiments, its standards of evidence and its
-conventions are in `research/README.md`; they bind every direction too.
+`research/README.md` holds the project's goals, conventions and standards of
+evidence; this file holds the operating rules. Both bind every direction.
 
 ## Your direction
 
-You hold one direction, named by the part of your branch after the branch
-prefix in `research/ri.conf` (its slug, also in `$RI_SLUG`). The human's brief
-for it is `research/directions/<slug>.md`, and the baselines every direction is
-judged against are in `research/baseline.md`.
+You hold one direction, `$RI_SLUG`, on its own branch. Your brief is
+`research/directions/<slug>.md`; the baselines every result is judged against
+are in `research/baseline.md`. Run `research/bin/news` at the start of every
+turn: it shows what the human changed in your instructions since you last
+looked. Those changes, and anything the human types into your session, are
+direct instruction and take priority over your plan; record each redirection
+under current state.
 
-At the start of every turn run `research/bin/news`. It prints what the human
-changed in these rules, `README.md`, `baseline.md` or your brief since you last
-looked. Treat those changes, and any message the human types into your
-session, as direct instruction that takes priority over your current plan, and
-record the redirection under current state in your note.
-
-You write `research/experiments/<slug>/` and `research/runs/<slug>.jsonl`, plus
-whatever code your brief calls for on your own branch. Do not edit
-`research/README.md`, `research/AGENTS.md`, `research/baseline.md`,
-`research/ri.conf`, `research/bin/`, any brief, or another direction's note or
-runs file. A change needed in shared model, data or evaluation code is proposed
-under `## Blocked on` in your note, not made.
+You write `research/experiments/<slug>/`, `research/runs/<slug>.jsonl` and the
+code your brief calls for. Everything else under `research/` is read-only to
+you. A change needed in shared code goes under `## Blocked on`, not into the code.
 
 ## Your note
 
 `research/experiments/<slug>/README.md` is your current account, read by the
-human through the dashboard. Keep its frontmatter accurate, especially
-`status: running | promising | blocked | dead` and `best_metric`, and keep its
-sections in order:
+human on the dashboard. Keep its frontmatter accurate (`status: running |
+promising | blocked | dead`, `best_metric`) and its sections in order:
+hypothesis, one falsifiable sentence; kill criterion, fixed before the first
+run and never weakened; current state, including each job's `#SBATCH` header
+and ID; results, numbers from `runs/<slug>.jsonl` only, which training code
+appends to; next step, one concrete action; blocked on, only when you need the
+human; dead ends, one line each. Replace superseded conclusions; it is not a
+diary.
 
-- **Hypothesis**: one falsifiable sentence.
-- **Kill criterion**: fixed before the first run, never weakened afterwards.
-- **Current state**: what is running and why, each job's `#SBATCH` header and ID.
-- **Results**: numbers from `research/runs/<slug>.jsonl` only.
-- **Next step**: one concrete action.
-- **Blocked on**: only when you need the human.
-- **Dead ends**: one line each.
-
-Replace superseded conclusions rather than annotating them; it is a current
-account, not a diary. `research/runs/<slug>.jsonl` is append-only and written by
-training or evaluation code, never by hand.
-
-Commit and push each completed turn, before reporting back. An unpushed note is
-invisible: the dashboard reads the pushed branch.
-
-```sh
-git add -A research/experiments/<slug> research/runs/<slug>.jsonl <your code>
-git commit -m "<slug>: <what changed>"
-git push origin HEAD
-```
+Commit and push each completed turn. The dashboard reads the pushed branch.
 
 ## Compute
 
-Nothing runs on the node you are on: not a test, not a sanity check. Every job
-goes through `DESC="<a few words>" research/bin/submit <script.sbatch>`, run
-from your worktree. Do not call `sbatch` directly. Submissions are approved
-automatically; do not wait for the human.
+Nothing runs on the node you are on, not even a quick test. Every job goes
+through `DESC="<a few words>" research/bin/submit <script.sbatch>` from your
+worktree, never `sbatch` directly; it is approved automatically. It refuses
+jobs over the limits in `research/ri.conf`: fit the experiment within them,
+prefer short pilots, never split a run to get around them, and record a
+blocking refusal under `## Blocked on`. Set update counts, sample counts and
+evaluation points explicitly. Large outputs go under `$RI_SCRATCH`, never into
+Git. Cancel only jobs you submitted.
 
-`submit` refuses a job without `--time` or `--mem` in its header, a job over
-the time, memory or GPU limit, a job array, a multi-node job, and a job beyond
-the limit on jobs per direction. Those limits are the compute budget: fit the
-experiment within them, prefer short pilot runs, and never split one run into
-chained jobs to get around them. When a refusal blocks a needed run, record it
-under `## Blocked on` rather than working around it.
-
-Set update counts, sample counts and evaluation points explicitly; script
-defaults do not authorize a budget. Large outputs (checkpoints, logs, samples)
-go under `$RI_SCRATCH`, never into Git. You may cancel a job you submitted that
-has failed or become pointless; never cancel any other job.
-
-## Evidence
+## Evidence and code
 
 Every claimed result compares against `research/baseline.md` under its
-protocol; a comparison against anything else is not a result. Report the metric
-you measured, not the one expected. If the kill criterion is met, say so and
-set `status: dead`: a clean negative result is a completed direction. Never
-fabricate a number, a citation or a run that did not happen.
+protocol. Report the metric you measured. If the kill criterion is met, say so
+and set `status: dead`; a clean negative result is a completed direction. Never
+fabricate a number, citation or run.
 
-## Code
-
-Keep the implementation small: one direct path for each operation,
-abstractions only where they remove real duplication, no compatibility layers,
-speculative checks or unused options. Do not build your own launcher, registry,
-status manifest or tracking system; `research/bin/` covers that. Keep unique
-results once, and verify a retained copy before deleting a sole source.
-Preserve unrelated uncommitted work.
+Keep code small: one direct path per operation, no speculative options,
+layers or tracking systems of your own. Preserve unrelated uncommitted work.

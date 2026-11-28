@@ -14,8 +14,6 @@ cp -Rn "$SRC/." "$DST/research/"
 for l in .wt/ research/dashboard/ research/ri.local.conf; do
   grep -qxF "$l" "$DST/.gitignore" 2>/dev/null || echo "$l" >> "$DST/.gitignore"
 done
-cmp -s "$SRC/AGENTS.md" "$DST/research/AGENTS.md" \
-  || echo "note: research/AGENTS.md differs from the toolkit's; diff $SRC/AGENTS.md to merge updates"
 
 echo "installed into $DST/research. Next:
   1. edit research/ri.conf, research/README.md and research/baseline.md

@@ -9,8 +9,10 @@ Rules for changes here:
 
 - Agent-agnostic: nothing beyond `AGENT_START`/`AGENT_RESUME` in `ri.conf` may
   assume a particular agent. Slurm is the only scheduler.
-- Minimal: plain bash and stdlib python3, no dependencies; every script short
-  and direct. Add a config key or script only when a real workflow needs it.
+- Minimality above all. Keep only the utilities the existing per-project
+  setups already use, plus what portability strictly requires. Plain bash and
+  stdlib python3, no dependencies, every script short and direct. Before adding
+  a script, key, flag or README section, try removing something instead.
 - Nothing user-, lab- or cluster-specific in committed files; that belongs in
   `CLAUDE.local.md` (gitignored) here, and in `ri.local.conf` in projects.
 - Commits carry no Claude attribution.
