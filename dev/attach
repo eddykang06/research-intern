@@ -1,3 +1,0 @@
-#!/usr/bin/env bash
-# attach: open the Claude session. Run it on the host node.
-exec tmux attach -t =ri
