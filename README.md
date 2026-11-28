@@ -1,88 +1,185 @@
 # research-intern
 
-A reusable workflow for running ML experiments on compute clusters, driven by
-your own knowledge base.
+Run ML research directions with coding agents on Slurm clusters, steered from
+your own notes.
 
-You keep notes and research directions as markdown (for example in an Obsidian
-vault that lives in the project repo). Each direction gets its own Claude agent,
-on its own branch and git worktree, running in a persistent tmux session on a
-cluster node. Agents read their brief every turn, submit Slurm jobs through a
-gate that enforces your compute budget, and report status back into the notes,
-so you can launch, steer and collect results for every experiment from one
-place. You can run agent hosts on more than one cluster.
+You keep the project's knowledge base as markdown in the repo: goals, baselines,
+and one short brief per research direction. Mark a brief `status: active` and,
+within five minutes, an agent starts on it in its own branch and git worktree,
+inside a persistent tmux session on a cluster node. It runs experiments through
+a submit gate that enforces your compute budget, keeps a current account of its
+results, and pushes everything back to git, where a dashboard collects it. Any
+CLI agent works (Claude Code, Codex, Gemini CLI, ...), and one project can run
+across several clusters.
 
 ```
-Laptop                                      Cluster (one or more)
-  notes/directions/<slug>.md ──push──► origin/<base> ◄── agents read their brief each turn
-  notes/dashboard/           ◄─sync─── origin: agent branches + heartbeat refs
-  editor ══ SSH via login node ═══════► agent-host node (long CPU job)
-                                          tmux session per direction: claude + heartbeat
-                                          worktree per direction, branch off <base>
+Laptop (notes, e.g. Obsidian)               Slurm cluster (one or more)
+  research/directions/<slug>.md ──push──► origin/<base>
+  research/dashboard/           ◄─sync──  agent/<slug> branches + heartbeats
+  editor / terminal ═══ ssh ════════════► host job: long, small CPU job
+                                            tmux <name>-<slug>: agent + heartbeat
+                                            .wt/<slug>: worktree on agent/<slug>
+                                            agent jobs ── research/bin/submit ──► queue
 ```
 
-## Status
+## Install
 
-| Piece | State |
-|---|---|
-| Persistent host job and tmux session (`bin/agent-host.sbatch`, `bin/attach`) | done |
-| One agent per brief, each on its own branch and worktree | planned |
-| Submit gate for Slurm jobs (time, memory, GPU and queue limits) | planned |
-| Heartbeats on their own refs | planned |
-| Dashboard synced into the knowledge base | planned |
-| Instruction refresh: agents see brief changes at their next prompt | planned |
-
-## Setup
-
-Today the host keeps one Claude session, `ri`, alive inside a long CPU job,
-`ri-agent-host`. Requirements on the cluster: Slurm, tmux, git, and the
-`claude` CLI on `PATH`.
-
-**On the cluster (once).** From the repo root, using your cluster's longest
-CPU partition and its time limit:
+Needs Slurm, tmux, git, python3 and your agent CLI on the cluster.
 
 ```bash
-git pull && sbatch --partition=<partition> --time=<limit> bin/agent-host.sbatch
+git clone <research-intern repo URL>
+research-intern/install path/to/your-project
 ```
 
-The host writes its node name to `~/.ri-agent-host` and restarts the session
-every 5 minutes if it is gone. Ten minutes before its limit it queues a
-successor with the same partition and limit; Claude resumes with
-`claude --continue`. A second copy refuses to start. Its log is
-`ri-agent-host-<jobid>.out`.
+This adds `research/` to your project. Then:
 
-**On your laptop (once).** Add an SSH alias that reaches the current host node
-through the login node (`<cluster>` is your existing alias for the login node):
+1. Fill in `research/ri.conf` (project name, base branch, agent command),
+   `research/README.md` (goal and conventions) and `research/baseline.md`.
+   Commit and push.
+2. On each cluster, in a clone of the project:
+   `cp research/ri.local.conf.example research/ri.local.conf`, fill it in
+   (cluster name, host partition and time, scratch path), then
+   `research/bin/host start`.
+3. Copy `research/directions/_example.md` to `research/directions/<slug>.md`,
+   write the brief, set `status: active`, push.
+
+Rerun `install` to update: it replaces `research/bin/` and keeps everything else.
+
+## What you get
+
+```
+research/
+  ri.conf              project config (committed)
+  ri.local.conf        cluster config (gitignored)
+  AGENTS.md            operating rules every agent follows
+  README.md            your goals, conventions, standards of evidence
+  baseline.md          the baselines and protocol every result is judged against
+  directions/<slug>.md your brief for each direction
+  experiments/<slug>/  each agent's current account (agent-owned)
+  runs/<slug>.jsonl    each agent's run log, written by training code
+  dashboard/           generated by sync.py (gitignored)
+  dashboard.base       Obsidian table over the dashboard
+  bin/
+    host               start | stop | restart | status of the host job
+    host.sbatch        the host loop
+    open               create a direction's branch, worktree and note
+    submit             the only way agents reach the queue
+    heartbeat          publish an agent's status to refs/heartbeat/<slug>
+    news               show an agent what you changed since it last looked
+    tell               type a message into one agent or all
+    attach             open an agent's session
+    sync.py            rebuild the dashboard; --print for a terminal table
+```
+
+## Daily use
+
+| You want to | Do |
+|---|---|
+| Start a direction | Push `directions/<slug>.md` with `status: active` |
+| Redirect an agent | Edit its brief, `README.md`, `AGENTS.md` or `baseline.md` and push; the agent sees the diff at its next turn |
+| Stop an agent | Set its brief's `status: paused` (the host stops it; `active` resumes it) |
+| Check on everything | The dashboard, or `research/bin/sync.py --print` |
+| Talk to an agent | `research/bin/attach <slug>`; `Ctrl-b [` scrolls, `q` stops. Close the terminal to leave; never exit the agent |
+| Message every agent | `research/bin/tell all "<message>"` |
+| Pin a direction to a cluster | `cluster: <name>` in its brief |
+| Retire a direction | Once its agent sets `status: dead`, pause the brief and add a row to Retired in `README.md`; the branch stays as the record |
+| Update the host after changing `bin/` | `research/bin/host restart` |
+
+## Agents
+
+The host runs `$AGENT_RESUME "$PROMPT" || $AGENT_START "$PROMPT"` in each
+worktree. Any agent that takes a first prompt as its last argument and can run
+without permission prompts works:
+
+| Agent | `AGENT_START` | `AGENT_RESUME` |
+|---|---|---|
+| Claude Code | `claude --dangerously-skip-permissions` | `claude --dangerously-skip-permissions --continue` |
+| Codex CLI | `codex --dangerously-bypass-approvals-and-sandbox` | `codex --dangerously-bypass-approvals-and-sandbox resume --last` |
+| Gemini CLI | `gemini --yolo -i` | `gemini --yolo --resume latest -i` |
+
+Check the flags against your agent's version. Nothing else is agent-specific:
+the prompt points the agent at `research/AGENTS.md`, and the host keeps it
+working by typing `$PROMPT` again whenever its screen has not changed for
+`NUDGE_MIN` minutes. For Claude Code you can also run `news` as a
+`UserPromptSubmit` hook in `.claude/settings.json`.
+
+## Reaching the agents
+
+The host writes its node to `~/.ri/<name>.host`. `attach` and `tell` hop there
+from any login node. To open the worktrees in an editor, add an SSH alias that
+goes through the login node (`<cluster>` is your alias for it):
 
 ```
 Host <cluster>-ri
     User <user>
-    ProxyCommand ssh <cluster> xargs -a .ri-agent-host -I{} nc {} 22
+    ProxyCommand ssh <cluster> xargs -a .ri/<name>.host -I{} nc {} 22
     StrictHostKeyChecking no
     UserKnownHostsFile /dev/null
 ```
 
-On Windows use `UserKnownHostsFile NUL`. Host-key checking is off for that hop
-only, because the node changes with each restart; the login node is still
-verified. With several clusters, add one alias per cluster.
+Use `NUL` for `/dev/null` on Windows. Host-key checking is off for that hop only,
+because the node changes with each restart. The host writes
+`.wt/<name>.code-workspace`, which opens the main checkout and every worktree in
+VS Code.
 
-**Work session.** Connect your editor over SSH, e.g. VS Code Remote-SSH:
+## Notes and dashboard
+
+Open `research/` of your laptop clone as an Obsidian vault (or use any
+editor). To push briefs without a terminal, use the Obsidian Git plugin with
+auto commit-and-sync limited to `**/*.md`. Exclude `dashboard` from its commits.
+
+Run `python3 research/bin/sync.py` every few minutes to rebuild
+`research/dashboard/`, one file per direction with the agent's note and live
+fields (status, heartbeat age, jobs, unpushed commits). `dashboard.base` shows
+them as tables in Obsidian, including a "Needs attention" view.
 
 ```bash
-code --folder-uri "vscode-remote://ssh-remote+<cluster>-ri/<path-to-repo>"
+# macOS / Linux: crontab -e
+*/5 * * * * cd /path/to/project && python3 research/bin/sync.py
+```
+```powershell
+# Windows
+$a = New-ScheduledTaskAction -Execute pythonw.exe -Argument 'research\bin\sync.py' -WorkingDirectory 'C:\path\to\project'
+$t = New-ScheduledTaskTrigger -Once -At (Get-Date) -RepetitionInterval (New-TimeSpan -Minutes 5)
+Register-ScheduledTask -TaskName research-dashboard -Action $a -Trigger $t
 ```
 
-In a terminal, run `bin/attach`. `Ctrl-b [` scrolls, `q` stops scrolling. To
-leave, close the terminal tab; never type `/exit`, which stops Claude.
+## Design
 
-**Restart the host** (after changing its script), on the cluster in the repo:
+- **Git is the only channel.** Briefs go down as commits on the base branch;
+  notes, results and heartbeats come up as pushes. No server, database or open
+  port, and every cluster and laptop sees the same state.
+- **One agent, one branch, one worktree.** Directions never share files. Each
+  agent writes only its own note and runs file, so merges stay clean; shared
+  code changes go through the human.
+- **Heartbeats live on their own refs.** `refs/heartbeat/<slug>` is a one-commit
+  ref, force-pushed every 10 minutes. It never touches the branch and is not
+  listed as one.
+- **The submit gate is the guard.** Agents run without permission prompts, so
+  `submit` refuses any job without `--time` and `--mem`, over the limits in
+  `ri.conf`, an array or multi-node job, or beyond the per-direction job cap.
+- **Instructions reach agents as diffs.** `news` compares your instruction files
+  on the base branch with what the agent last saw and prints only what changed.
+- **The host survives time limits.** Ten minutes before its limit it queues its
+  successor; agents resume their conversations.
+- **A remote branch is the lock.** Only one host can create `agent/<slug>`, so
+  two clusters never run the same direction.
 
-```bash
-git pull; old=$(squeue -h -u $USER -n ri-agent-host -o %i)
-sbatch --partition=<partition> --time=<limit> --dependency=afterany:$old bin/agent-host.sbatch && scancel $old
-```
+## Prior art
 
-## Local configuration
+- [Claude Squad](https://github.com/smtg-ai/claude-squad),
+  [workmux](https://github.com/raine/workmux): one agent per tmux session and
+  git worktree, any agent CLI. The same isolation model, built for interactive
+  coding on a laptop rather than unattended experiments on a cluster.
+- [autoresearch](https://github.com/karpathy/autoresearch): a human-edited
+  `program.md` steers one agent through a fixed experiment loop on one GPU.
+  Briefs here play that role, one per direction, with Slurm in the loop.
+- [AGENTS.md](https://agents.md): the shared instruction-file convention;
+  `research/AGENTS.md` follows it so any agent reads the same rules.
+- [use-hpc](https://github.com/ai4se4ai-lab/use-hpc),
+  [hpc-lab](https://github.com/tomtommyyuan/hpc-lab): agent skills or MCP
+  servers for running Slurm jobs. They give an agent cluster access;
+  research-intern adds the briefs, budget, persistence and reporting around it.
 
-Anything specific to you, your lab or your cluster (paths, partitions,
-pointers to other projects) goes in `CLAUDE.local.md`, which Claude reads
-alongside `CLAUDE.md` and which git ignores.
+`dev/` keeps the maintainer's own session for developing this repo; it is not
+part of the toolkit.

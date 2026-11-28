@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# install <project-repo>
+# Copies research/ into a project's git repo. Rerun to update: research/bin/ is
+# replaced; every other file is kept if it exists, so your notes and config stay.
+set -euo pipefail
+
+SRC=$(cd "$(dirname "$0")/research" && pwd)
+DST=$(git -C "${1:?usage: install <project-repo>}" rev-parse --show-toplevel)
+
+mkdir -p "$DST/research"
+rm -rf "$DST/research/bin"
+cp -R "$SRC/bin" "$DST/research/bin"
+cp -Rn "$SRC/." "$DST/research/"
+for l in .wt/ research/dashboard/ research/ri.local.conf; do
+  grep -qxF "$l" "$DST/.gitignore" 2>/dev/null || echo "$l" >> "$DST/.gitignore"
+done
+cmp -s "$SRC/AGENTS.md" "$DST/research/AGENTS.md" \
+  || echo "note: research/AGENTS.md differs from the toolkit's; diff $SRC/AGENTS.md to merge updates"
+
+echo "installed into $DST/research. Next:
+  1. edit research/ri.conf, research/README.md and research/baseline.md
+  2. commit and push to your base branch
+  3. on each cluster: cp research/ri.local.conf.example research/ri.local.conf,
+     fill it in, then research/bin/host start"

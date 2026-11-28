@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# attach [slug]
+# Opens an agent's tmux session: the given direction, or the one whose worktree
+# you are in. With neither, lists the sessions. Hops to the host node if needed.
+# Ctrl-b [ scrolls, q stops; close the terminal to leave. Never exit the agent.
+set -euo pipefail
+. "$(dirname "$0")/lib.sh"
+
+S=${1:-$(here_slug)}
+on_host "$S"
+[[ -n $S ]] || { tmux ls -F '#S' 2>/dev/null | sed -n "s/^$NAME-//p"; exit; }
+exec tmux attach -t "=$NAME-$S"

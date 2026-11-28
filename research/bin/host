@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+# host start|stop|restart|status
+#
+# Manages this project's host job on this cluster: one long CPU job that keeps a
+# tmux session per active brief (see host.sbatch). Run on a login node.
+set -euo pipefail
+. "$(dirname "$0")/lib.sh"
+
+running() { squeue -h -u "$USER" -n "$NAME-host" -o %i; }
+submit() {
+  mkdir -p "$WT"
+  sbatch --parsable -J "$NAME-host" -D "$MAIN" -o "$WT/$NAME-host-%j.out" \
+    ${HOST_PARTITION:+-p "$HOST_PARTITION"} -t "$HOST_TIME" \
+    -c "$HOST_CPUS" --mem="$HOST_MEM" --signal=B:USR1@600 \
+    "$@" "$RI_BIN/host.sbatch"
+}
+
+case "${1:-status}" in
+  start)
+    [[ -z $(running) ]] || die "$NAME-host is already queued or running: $(running | xargs)"
+    echo "submitted $(submit)" ;;
+  stop)
+    old=$(running); [[ -n $old ]] || die "no $NAME-host job"
+    scancel $old && echo "cancelled $old; agent sessions on it are gone, their branches remain" ;;
+  restart)
+    old=$(running); [[ -n $old ]] || die "no $NAME-host job; use start"
+    new=$(submit --dependency=afterany:"${old//$'\n'/:}") && scancel $old
+    echo "cancelled $(echo $old); $new starts once it ends" ;;
+  successor)   # called by host.sbatch shortly before its time limit
+    submit --dependency=afterany:"$2" ;;
+  status)
+    squeue -u "$USER" -n "$NAME-host" -o '%.12i %.10T %.12M %.12L %N'
+    [[ -f $HOSTFILE ]] && echo "node: $(cat "$HOSTFILE")" ;;
+  *) die "usage: host start|stop|restart|status" ;;
+esac

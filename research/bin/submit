@@ -1,0 +1,64 @@
+#!/usr/bin/env bash
+# DESC="<what the job is for>" research/bin/submit <script.sbatch> [sbatch args...]
+#
+# The only sanctioned path from an agent to the Slurm queue. Run it from a
+# direction's worktree. It prints the plan, refuses a job outside the limits in
+# research/ri.conf, then submits it tagged to the direction so the heartbeat
+# finds it. Agents run without permission prompts, so these limits are the gate.
+set -euo pipefail
+. "$(dirname "$0")/lib.sh"
+
+S=$(here_slug)
+SCRIPT="${1:-}"; shift || true
+[[ -n $S ]] || die "run submit from a direction's worktree (branch $BRANCH_PREFIX<slug>)"
+[[ -f $SCRIPT ]] || die "usage: DESC=\"<what the job is for>\" research/bin/submit <script.sbatch> [sbatch args...]"
+command -v sbatch >/dev/null || die "sbatch not found; submit from a Slurm cluster"
+
+refuse() { echo "  REFUSING: $*" >&2; exit 1; }
+hdr() { grep -E "^#SBATCH[[:space:]]+--$1[= ]" "$SCRIPT" | tail -n1 | sed -E "s/.*--$1[= ]//; s/[[:space:]].*//" || true; }
+
+TIME=$(hdr time); MEM=$(hdr mem); GRES=$(hdr gres); NODES=$(hdr nodes); PART=$(hdr partition); CPUS=$(hdr cpus-per-task)
+[[ -n ${DESC:-} ]] || refuse "no DESC; run as DESC=\"<a few words>\" research/bin/submit ..."
+TAG="$NAME-$S--$(date -u +%m%d-%H%M)--$(tr -cs 'A-Za-z0-9' '-' <<< "$DESC" | cut -c1-60 | sed 's/^-*//; s/-*$//')"
+
+echo
+echo "  plan   ${PART:-<default partition>} / ${GRES:-no gpu} / ${CPUS:-1} cpu / ${MEM:-<no mem>} / ${TIME:-<NO TIME LIMIT>}"
+echo "  script $SCRIPT"
+echo "  name   $TAG"
+[[ $# -gt 0 ]] && echo "  extra  $*"
+echo
+
+# Limits are read from the header only, so the header must carry them.
+for a in "$@"; do
+  case "$a" in -t*|--time*|-G*|--gres*|--gpus*|-a*|--array*|-N*|--nodes*|--mem*)
+    refuse "$a on the command line; set it in the #SBATCH header." ;; esac
+done
+grep -qE "^#SBATCH[[:space:]]+(-[tGaN]([[:space:]=]|[0-9])|--gpus|--array|--mem-per)" "$SCRIPT" \
+  && refuse "use --time, --mem, --gres and --nodes in the header; short forms, --gpus*, --mem-per-* and --array are not allowed."
+
+[[ -n $TIME ]] || refuse "no --time in the header. Unbounded jobs are not allowed."
+[[ $TIME =~ ^(([0-9]+)-)?([0-9]+)(:([0-9]+))?(:([0-9]+))?$ ]] || refuse "cannot read --time=$TIME."
+d=${BASH_REMATCH[2]:-0}; a=${BASH_REMATCH[3]}; b=${BASH_REMATCH[5]:-0}; c=${BASH_REMATCH[7]:-}
+if   [[ -n ${BASH_REMATCH[1]} ]]; then MIN=$(( 10#$d*1440 + 10#$a*60 + 10#$b ))   # D-HH[:MM[:SS]]
+elif [[ -n $c ]];                then MIN=$(( 10#$a*60 + 10#$b ))                # HH:MM:SS
+else                                  MIN=$(( 10#$a ))                            # MM[:SS]
+fi
+(( MIN <= MAX_MINUTES )) || refuse "--time=$TIME exceeds the $MAX_MINUTES-minute limit."
+
+[[ ${MEM^^} =~ ^([0-9]+)([KMGT]?)B?$ ]] || refuse "--mem=${MEM:-<none>}; set --mem in the header, e.g. --mem=16G."
+case ${BASH_REMATCH[2]} in K) MB=$(( BASH_REMATCH[1] / 1024 ));; G) MB=$(( BASH_REMATCH[1] * 1024 ));;
+  T) MB=$(( BASH_REMATCH[1] * 1048576 ));; *) MB=${BASH_REMATCH[1]};; esac
+(( MB <= MAX_MEM_GB * 1024 )) || refuse "--mem=$MEM exceeds the ${MAX_MEM_GB}G limit; request about 1.5x the measured peak (sacct -o MaxRSS)."
+
+N_GPU=0
+if [[ $GRES == gpu* ]]; then N_GPU=${GRES##*:}; [[ $N_GPU =~ ^[0-9]+$ ]] || N_GPU=1; fi
+(( N_GPU <= MAX_GPUS )) || refuse "--gres=$GRES exceeds the $MAX_GPUS-GPU limit."
+[[ -z $NODES || $NODES == 1 ]] || refuse "--nodes=$NODES; jobs are single-node."
+
+N_JOBS=$(squeue -h -u "$USER" -o %j | grep -c "^$NAME-$S--" || true)
+(( N_JOBS < MAX_JOBS )) || refuse "$N_JOBS jobs already queued or running for $S (limit $MAX_JOBS)."
+
+OUT=$(sbatch --parsable --job-name="$TAG" --comment="ri:$NAME/$S" \
+        ${MAIL_USER:+--mail-type=END --mail-user="$MAIL_USER"} "$@" "$SCRIPT")
+echo "  submitted $OUT"
+echo "  check: squeue -j $OUT ; sacct -j $OUT"
