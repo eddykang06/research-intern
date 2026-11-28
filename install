@@ -1,22 +1,27 @@
 #!/usr/bin/env bash
-# install <project-repo>
-# Copies research/ into a project's git repo. Rerun to update: research/bin/ is
-# replaced; every other file is kept if it exists, so your notes and config stay.
+# install [project-repo]
+# Adds research/ to a project's git repo (default: the current directory), with
+# NAME and BASE in research/ri.conf set from the repo. Rerun to update:
+# research/bin/ is replaced, every other existing file is kept.
 set -euo pipefail
 
 SRC=$(cd "$(dirname "$0")/research" && pwd)
-DST=$(git -C "${1:?usage: install <project-repo>}" rev-parse --show-toplevel)
+DST=$(git -C "${1:-.}" rev-parse --show-toplevel)
+NEW=$([[ -f $DST/research/ri.conf ]] || echo 1)
 
 mkdir -p "$DST/research"
 rm -rf "$DST/research/bin"
 cp -R "$SRC/bin" "$DST/research/bin"
 cp -Rn "$SRC/." "$DST/research/"
+if [[ -n $NEW ]]; then
+  name=$(basename "$DST" | tr 'A-Z_ ' 'a-z--')
+  base=$(git -C "$DST" rev-parse --abbrev-ref HEAD)
+  sed -i.bak -e "s|^NAME=.*|NAME=$name|" -e "s|^BASE=.*|BASE=$base|" "$DST/research/ri.conf"
+  rm "$DST/research/ri.conf.bak"
+fi
 for l in .wt/ research/dashboard/ research/ri.local.conf; do
   grep -qxF "$l" "$DST/.gitignore" 2>/dev/null || echo "$l" >> "$DST/.gitignore"
 done
 
-echo "installed into $DST/research. Next:
-  1. edit research/ri.conf, research/README.md and research/baseline.md
-  2. commit and push to your base branch
-  3. on each cluster: cp research/ri.local.conf.example research/ri.local.conf,
-     fill it in, then research/bin/host start"
+echo "Installed research/ in $DST. Commit and push it, then on the cluster run
+research/bin/host from a clone of the project."

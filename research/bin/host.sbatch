@@ -13,6 +13,7 @@ set -uo pipefail
 unset TMUX
 . research/bin/lib.sh
 CYCLE=5   # minutes
+: "${CLUSTER:=$(scontrol show config | awk '$1 == "ClusterName" {print $3}')}"
 
 others=$(squeue -h -u "$USER" -n "$NAME-host" -t RUNNING -o %i | grep -vx "$SLURM_JOB_ID" || true)
 [[ -z $others ]] || die "another $NAME-host is already running: $others"
@@ -31,7 +32,7 @@ start() {
   git -C "$wt" merge -q --no-edit "origin/$BASE" || git -C "$wt" merge --abort
   tmux new-session -d -s "$sess" -n agent -c "$wt"
   tmux new-window -d -t "=$sess:" -n heartbeat -c "$wt"
-  env="export RI_SLUG=$s RI_SCRATCH=$(printf %q "${SCRATCH:+$SCRATCH/$s}")"
+  env="export CLUSTER=$CLUSTER RI_SLUG=$s RI_SCRATCH=$(printf %q "${SCRATCH:+$SCRATCH/$s}")"
   tmux send-keys -t "=$sess:heartbeat" "$env; $(printf %q "$RI_BIN/heartbeat") $s" C-m
   p=$(printf %q "$PROMPT")
   tmux send-keys -t "=$sess:agent" "$env; $AGENT_RESUME $p || $AGENT_START $p" C-m

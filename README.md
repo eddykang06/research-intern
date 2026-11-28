@@ -12,18 +12,25 @@ several clusters.
 
 ## Install
 
-Needs Slurm, tmux, git, python3 and an agent CLI on the cluster.
+Needs Slurm, tmux, git, python3 and an agent CLI (Claude Code by default) on
+the cluster.
 
-```bash
-research-intern/install path/to/project   # adds research/; rerun to update research/bin/
-```
+1. **Add it to your project**, from the project's repo:
+   ```bash
+   path/to/research-intern/install
+   git add research .gitignore && git commit -m "Add research-intern" && git push
+   ```
+2. **Start the host** on the cluster, in a clone of the project:
+   ```bash
+   research/bin/host
+   ```
+   The first run asks which partition to use and remembers it.
+3. **Start a direction**: copy `research/directions/_example.md` to
+   `research/directions/<slug>.md`, write the brief, set `status: active`, push.
 
-1. Fill in `research/ri.conf`, `research/README.md` and `research/baseline.md`;
-   push.
-2. On each cluster: copy `research/ri.local.conf.example` to
-   `research/ri.local.conf`, fill it in, run `research/bin/host`.
-3. Copy `research/directions/_example.md` to `research/directions/<slug>.md`,
-   write the brief, set `status: active`, push.
+Fill in `research/README.md` (goal, environment, entry points) and
+`research/baseline.md` before agents need them. Change the agent or job limits
+in `research/ri.conf`. Rerun `install` to update `research/bin/`.
 
 ## Layout
 

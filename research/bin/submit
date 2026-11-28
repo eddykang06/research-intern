@@ -37,13 +37,7 @@ grep -qE "^#SBATCH[[:space:]]+(-[tGaN]([[:space:]=]|[0-9])|--gpus|--array|--mem-
   && refuse "use --time, --mem, --gres and --nodes in the header; short forms, --gpus*, --mem-per-* and --array are not allowed."
 
 [[ -n $TIME ]] || refuse "no --time in the header. Unbounded jobs are not allowed."
-[[ $TIME =~ ^(([0-9]+)-)?([0-9]+)(:([0-9]+))?(:([0-9]+))?$ ]] || refuse "cannot read --time=$TIME."
-d=${BASH_REMATCH[2]:-0}; a=${BASH_REMATCH[3]}; b=${BASH_REMATCH[5]:-0}; c=${BASH_REMATCH[7]:-}
-if   [[ -n ${BASH_REMATCH[1]} ]]; then MIN=$(( 10#$d*1440 + 10#$a*60 + 10#$b ))   # D-HH[:MM[:SS]]
-elif [[ -n $c ]];                then MIN=$(( 10#$a*60 + 10#$b ))                # HH:MM:SS
-else                                  MIN=$(( 10#$a ))                            # MM[:SS]
-fi
-(( MIN <= MAX_MINUTES )) || refuse "--time=$TIME exceeds the $MAX_MINUTES-minute limit."
+(( $(minutes "$TIME") <= MAX_MINUTES )) || refuse "--time=$TIME exceeds the $MAX_MINUTES-minute limit."
 
 [[ $MEM =~ ^([0-9]+)([MG]?)$ ]] || refuse "--mem=${MEM:-<none>}; set --mem in the header, e.g. --mem=16G."
 MB=${BASH_REMATCH[1]}; [[ ${BASH_REMATCH[2]} == G ]] && MB=$(( MB * 1024 ))

@@ -9,14 +9,24 @@ set -a
 [[ -f "$MAIN/research/ri.local.conf" ]] && . "$MAIN/research/ri.local.conf"
 set +a
 
-# ri.conf sets the project keys; these are the per-cluster ones it may omit.
+# Per-cluster keys; ri.local.conf may set them.
 : "${CLUSTER:=}" "${SCRATCH:=}" "${MAIL_USER:=}"
-: "${HOST_PARTITION:=}" "${HOST_TIME:=7-00:00:00}" "${HOST_CPUS:=2}" "${HOST_MEM:=8G}"
+: "${HOST_PARTITION:=}" "${HOST_TIME:=}" "${HOST_CPUS:=2}" "${HOST_MEM:=8G}"
 
 WT="$MAIN/.wt"                      # one worktree per direction: .wt/<slug>
 HOSTFILE="$HOME/.ri/$NAME.host"     # node running this project's host job
 
 die() { echo "$*" >&2; exit 1; }
+
+# Minutes in a Slurm time string (D-HH[:MM[:SS]], HH:MM:SS, MM[:SS]); 999999
+# for anything else, such as infinite.
+minutes() {
+  [[ $1 =~ ^(([0-9]+)-)?([0-9]+)(:([0-9]+))?(:([0-9]+))?$ ]] || { echo 999999; return; }
+  local d=${BASH_REMATCH[2]:-0} a=${BASH_REMATCH[3]} b=${BASH_REMATCH[5]:-0}
+  if   [[ -n ${BASH_REMATCH[1]} ]]; then echo $(( 10#$d*1440 + 10#$a*60 + 10#$b ))
+  elif [[ -n ${BASH_REMATCH[7]} ]]; then echo $(( 10#$a*60 + 10#$b ))
+  else echo $(( 10#$a )); fi
+}
 
 # Slug of the direction whose worktree holds the current directory, if any.
 here_slug() {
@@ -27,7 +37,7 @@ here_slug() {
 
 # Re-run this script on the host node if we are somewhere else.
 on_host() {
-  local host; host=$(cat "$HOSTFILE" 2>/dev/null) || die "no $HOSTFILE; is the host running? (research/bin/host status)"
+  local host; host=$(cat "$HOSTFILE" 2>/dev/null) || die "no $HOSTFILE; start the host with research/bin/host"
   [[ $(hostname) == "$host" ]] && return
   local args=() a; for a in "$@"; do args+=("$(printf %q "$a")"); done
   exec ssh -qt "$host" "cd $(printf %q "$PWD") && $(printf %q "$0") ${args[*]}"
