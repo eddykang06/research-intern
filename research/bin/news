@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # news [--start]
 # For an agent: prints what the human changed in its instructions on
-# origin/$BASE since it last ran this (research/AGENTS.md, README.md,
-# baseline.md and its own brief), as diffs, and records them as seen. Silent
-# when nothing changed or outside a direction's worktree. The first run prints
+# origin/$BASE since it last ran this (research/AGENTS.md, README.md and its own
+# brief), as diffs, and records them as seen. Silent when nothing changed or
+# outside a direction's worktree. The first run prints
 # the full text. --start marks the worktree's own copies as already seen.
 #
 # Agents run it at the start of each turn (the host's prompt says so). It also
@@ -13,7 +13,7 @@ set -uo pipefail
 
 S=$(here_slug); [[ -n $S ]] || exit 0
 B="origin/$BASE"
-FILES=(research/AGENTS.md research/README.md research/baseline.md "research/directions/$S.md")
+FILES=(research/AGENTS.md research/README.md "research/directions/$S.md")
 SEEN=$(git rev-parse --git-path ri-news-seen)
 
 timeout 20 git fetch -q origin "$BASE" 2>/dev/null || exit 0
@@ -35,7 +35,6 @@ for f in "${FILES[@]}"; do echo "$f $(git rev-parse -q --verify "$B:$f" || echo 
 cat <<EOF
 The human has updated your instructions on $B since you last read them. These
 changes are direct instruction and supersede the earlier text; follow them from
-now on and record the redirection under current state in your note. Do not
-merge $B just for this; \`git show $B:<path>\` gives the full text.
+now. Do not merge $B just for this; \`git show $B:<path>\` gives the full text.
 $out
 EOF

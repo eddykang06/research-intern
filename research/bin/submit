@@ -3,8 +3,7 @@
 #
 # The only sanctioned path from an agent to the Slurm queue. Run it from a
 # direction's worktree. It prints the plan, refuses a job outside the limits in
-# research/ri.conf, then submits it tagged to the direction so the heartbeat
-# finds it. Agents run without permission prompts, so these limits are the gate.
+# research/ri.conf, then submits it named after the direction. Agents run without permission prompts, so these limits are the gate.
 set -euo pipefail
 . "$(dirname "$0")/lib.sh"
 
@@ -51,7 +50,7 @@ if [[ $GRES == gpu* ]]; then N_GPU=${GRES##*:}; [[ $N_GPU =~ ^[0-9]+$ ]] || N_GP
 N_JOBS=$(squeue -h -u "$USER" -o %j | grep -c "^$NAME-$S--" || true)
 (( N_JOBS < MAX_JOBS )) || refuse "$N_JOBS jobs already queued or running for $S (limit $MAX_JOBS)."
 
-OUT=$(sbatch --parsable --job-name="$TAG" --comment="ri:$NAME/$S" \
+OUT=$(sbatch --parsable --job-name="$TAG" \
         ${MAIL_USER:+--mail-type=END --mail-user="$MAIL_USER"} "$@" "$SCRIPT")
 echo "  submitted $OUT"
 echo "  check: squeue -j $OUT ; sacct -j $OUT"

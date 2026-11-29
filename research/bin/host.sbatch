@@ -2,6 +2,7 @@
 # host.sbatch: the host job. Submit it with research/bin/host, which sets its
 # name, partition, time and resources from the config.
 #
+# It keeps the lead agent in tmux session $NAME-lead, in the main checkout.
 # Every 5 minutes it fast-forwards the main checkout to origin/$BASE, then for
 # each brief research/directions/<slug>.md with `status: active` meant for this
 # cluster, makes sure tmux session $NAME-<slug> runs the agent in .wt/<slug>
@@ -25,18 +26,21 @@ field() {  # field <slug> <key>: a frontmatter value of the brief on origin/$BAS
     | sed -n "s/^$2:[[:space:]]*//p" | head -n1 | tr -d '\r"'"'"
 }
 
+launch() {  # launch <slug> <dir> <prompt>: run the agent in tmux session $NAME-<slug>
+  local env p
+  env="export CLUSTER=$CLUSTER RI_SLUG=$1 RI_MAIN=$(printf %q "$MAIN") RI_SCRATCH=$(printf %q "${SCRATCH:+$SCRATCH/$1}")"
+  p=$(printf %q "$3")
+  tmux new-session -d -s "$NAME-$1" -n agent -c "$2"
+  tmux send-keys -t "=$NAME-$1:agent" "$env; $AGENT_RESUME $p || $AGENT_START $p" C-m
+  echo "$(date -u +%FT%TZ) started $NAME-$1"
+}
+
 start() {
-  local s=$1 wt="$WT/$1" sess="$NAME-$1" p env
-  tmux has-session -t "=$sess" 2>/dev/null && return
+  local s=$1 wt="$WT/$1"
+  tmux has-session -t "=$NAME-$s" 2>/dev/null && return
   [[ -d $wt ]] || "$RI_BIN/open" "$s" || return
   git -C "$wt" merge -q --no-edit "origin/$BASE" || git -C "$wt" merge --abort
-  tmux new-session -d -s "$sess" -n agent -c "$wt"
-  tmux new-window -d -t "=$sess:" -n heartbeat -c "$wt"
-  env="export CLUSTER=$CLUSTER RI_SLUG=$s RI_SCRATCH=$(printf %q "${SCRATCH:+$SCRATCH/$s}")"
-  tmux send-keys -t "=$sess:heartbeat" "$env; $(printf %q "$RI_BIN/heartbeat") $s" C-m
-  p=$(printf %q "$PROMPT")
-  tmux send-keys -t "=$sess:agent" "$env; $AGENT_RESUME $p || $AGENT_START $p" C-m
-  echo "$(date -u +%FT%TZ) started $sess"
+  launch "$s" "$wt" "$PROMPT"
 }
 
 nudge() {
@@ -49,17 +53,9 @@ nudge() {
   echo "$now $n" > "$f"
 }
 
-workspace() {  # a VS Code workspace with the main checkout and every worktree
-  local out="$WT/$NAME.code-workspace" d
-  {
-    printf '{"folders": [{"name": "%s", "path": "%s"}' "$BASE" "$MAIN"
-    for d in "$WT"/*/; do printf ', {"name": "%s", "path": "%s"}' "$(basename "$d")" "${d%/}"; done
-    printf '], "settings": {"files.exclude": {".wt": true}}}\n'
-  } > "$out.tmp" && mv "$out.tmp" "$out"
-}
-
-shopt -s nullglob
 while true; do
+  tmux has-session -t "=$NAME-lead" 2>/dev/null \
+    || launch lead "$MAIN" "You are the lead agent. Read research/AGENTS.md and follow it."
   git fetch -q origin
   git merge -q --ff-only "origin/$BASE" 2>/dev/null
   for f in $(git ls-tree --name-only "origin/$BASE" research/directions/); do
@@ -69,6 +65,5 @@ while true; do
     [[ -z $c || $c == "$CLUSTER" ]] || continue
     [[ $(field "$s" status) == active ]] && start "$s" && nudge "$s"
   done
-  workspace
   sleep $(( CYCLE * 60 )) & wait $!
 done

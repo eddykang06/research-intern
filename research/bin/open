@@ -22,7 +22,7 @@ fi
 git worktree add -q -b "$BRANCH" "$WT/$S" "origin/$BASE"
 cd "$WT/$S"
 mkdir -p "research/experiments/$S" research/runs
-sed -e "s|SLUG|$S|g" -e "s|STARTED|$(date -u +%F)|g" research/templates/experiment.md \
+sed "s|SLUG|$S|g" research/templates/experiment.md \
   > "research/experiments/$S/README.md"
 : > "research/runs/$S.jsonl"
 [[ -z $SCRATCH ]] || mkdir -p "$SCRATCH/$S"

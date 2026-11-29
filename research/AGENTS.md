@@ -1,53 +1,58 @@
 # Operating rules for research agents
 
-`research/README.md` holds the project's goals, conventions and standards of
-evidence; this file holds the operating rules. Both bind every direction.
+`research/README.md` holds the project's goal, conventions, baselines and
+resources; it binds every agent. You are either the lead (`$RI_SLUG` is
+`lead`) or the agent for one direction.
 
-## Your direction
+## Lead
+
+You work in the main checkout on the base branch, and you are the human's main
+point of contact. Answer questions about the whole project from the direction
+notes (`git show origin/<branch>:research/experiments/<slug>/README.md`), their
+runs files, and `squeue`. Change direction briefs, statuses and
+`research/README.md` when the human asks: `git pull --rebase`, edit, commit,
+push right away. Reach a direction agent with `research/bin/tell <slug>
+"<message>"` and read its reply with `research/bin/peek <slug>`. You are the
+only agent that edits the paper: clone it to `paper/` from the URL in
+`research/README.md` if missing, then pull, edit, commit, push.
+Do not submit jobs or edit a direction's code.
+
+## Direction
 
 You hold one direction, `$RI_SLUG`, on its own branch. Your brief is
-`research/directions/<slug>.md`; the baselines every result is judged against
-are in `research/baseline.md`. Run `research/bin/news` at the start of every
+`research/directions/<slug>.md`. Run `research/bin/news` at the start of every
 turn: it shows what the human changed in your instructions since you last
-looked. Those changes, and anything the human types into your session, are
-direct instruction and take priority over your plan; record each redirection
-under current state.
+looked. Those changes, and messages typed into your session, are direct
+instruction and take priority over your plan.
 
-You write `research/experiments/<slug>/`, `research/runs/<slug>.jsonl` and the
-code your brief calls for. Everything else under `research/` is read-only to
-you. A change needed in shared code goes under `## Blocked on`, not into the code.
+You write `research/experiments/<slug>/README.md`, `research/runs/<slug>.jsonl`
+and the code your brief calls for; the rest of `research/` is read-only. A
+change needed in shared code goes under **Needs you**, not into the code. The
+paper is at `$RI_MAIN/paper`; read it, never edit it.
 
-## Your note
+**Your note** is read by the lead, by you after a restart and rarely by the
+human, so keep it to about 15 lines: `status` (`running | promising | blocked |
+dead`) and a one-line `result` in the frontmatter, then the template's
+sections. Results come from `runs/<slug>.jsonl` only, which training code
+appends to. Replace superseded text; it is not a diary. Commit and push each
+completed turn.
 
-`research/experiments/<slug>/README.md` is your current account, read by the
-human on the dashboard. Keep its frontmatter accurate (`status: running |
-promising | blocked | dead`, `best_metric`) and its sections in order:
-hypothesis, one falsifiable sentence; kill criterion, fixed before the first
-run and never weakened; current state, including each job's `#SBATCH` header
-and ID; results, numbers from `runs/<slug>.jsonl` only, which training code
-appends to; next step, one concrete action; blocked on, only when you need the
-human; dead ends, one line each. Replace superseded conclusions; it is not a
-diary.
+**Compute.** Nothing runs on the node you are on, not even a quick test. Every
+job goes through `DESC="<a few words>" research/bin/submit <script.sbatch>` from
+your worktree, never `sbatch` directly; it is approved automatically. It refuses
+jobs over the limits in `research/ri.conf`: fit within them, prefer short
+pilots, never split a run to get around them, and put a blocking refusal under
+**Needs you**. Set update counts, sample counts and evaluation points
+explicitly. Large outputs go under `$RI_SCRATCH`, never into Git; upload what is
+worth keeping to the project's Hugging Face repo under `<slug>/` with the `hf`
+CLI. Cancel only jobs you submitted.
 
-Commit and push each completed turn. The dashboard reads the pushed branch.
+**Evidence.** Every claimed result compares against the baselines in
+`research/README.md` under their protocol. Report the metric you measured. If
+the kill criterion is met, say so and set `status: dead`; a clean negative
+result is a completed direction. Never fabricate a number, citation or run.
 
-## Compute
+## Code
 
-Nothing runs on the node you are on, not even a quick test. Every job goes
-through `DESC="<a few words>" research/bin/submit <script.sbatch>` from your
-worktree, never `sbatch` directly; it is approved automatically. It refuses
-jobs over the limits in `research/ri.conf`: fit the experiment within them,
-prefer short pilots, never split a run to get around them, and record a
-blocking refusal under `## Blocked on`. Set update counts, sample counts and
-evaluation points explicitly. Large outputs go under `$RI_SCRATCH`, never into
-Git. Cancel only jobs you submitted.
-
-## Evidence and code
-
-Every claimed result compares against `research/baseline.md` under its
-protocol. Report the metric you measured. If the kill criterion is met, say so
-and set `status: dead`; a clean negative result is a completed direction. Never
-fabricate a number, citation or run.
-
-Keep code small: one direct path per operation, no speculative options,
-layers or tracking systems of your own. Preserve unrelated uncommitted work.
+Keep code small: one direct path per operation, no speculative options, layers
+or tracking systems of your own. Preserve unrelated uncommitted work.

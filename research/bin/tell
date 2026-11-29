@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # tell <slug|all> ["<message>"]
-# Types a message into one agent, or every running agent. With no message it
+# Types a message into one agent, or every direction agent. With no message it
 # tells them to run research/bin/news and follow any changes. Run anywhere on
 # the cluster; it hops to the host node, where the sessions live.
 set -euo pipefail
@@ -8,9 +8,9 @@ set -euo pipefail
 
 [[ -n ${1:-} ]] || die "usage: tell <slug|all> [\"<message>\"]"
 on_host "$@"
-MSG=${2:-"Instruction from the human: run research/bin/news and follow any changes it shows. Record this under current state, commit and push."}
+MSG=${2:-"Instruction from the human: run research/bin/news and follow any changes it shows. Commit and push."}
 
-if [[ $1 == all ]]; then slugs=$(tmux ls -F '#S' 2>/dev/null | sed -n "s/^$NAME-//p"); else slugs=$1; fi
+if [[ $1 == all ]]; then slugs=$(tmux ls -F '#S' 2>/dev/null | sed -n "s/^$NAME-//p" | grep -vx lead || true); else slugs=$1; fi
 for s in $slugs; do
   tmux send-keys -t "=$NAME-$s:agent" -l "$MSG" && tmux send-keys -t "=$NAME-$s:agent" Enter && echo "told $s"
 done

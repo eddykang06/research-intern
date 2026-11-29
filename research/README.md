@@ -1,7 +1,7 @@
 # Project notebook
 
-<!-- Your knowledge base. Agents read this file and must follow it. Replace
-every TODO; keep it short and durable. -->
+<!-- Agents read this file every turn and must follow it. Replace each TODO;
+keep it short and durable. -->
 
 ## Goal
 
@@ -9,34 +9,29 @@ TODO: what the project is trying to show, in a paragraph.
 
 ## Conventions
 
-TODO: what an agent must know to run anything here, e.g.
-
-- Environment: activate with `TODO` inside each job script.
-- Entry points: `TODO` (train, evaluate), configured by `TODO`.
+- Environment: TODO, activated inside each job script.
+- Entry points: TODO (train, evaluate) and their configs.
 - Invariants agents must preserve: TODO.
 
-## Criteria for choosing experiments
+## Baselines
 
-Before training a new method, state the mechanism, its cost, one falsifiable
-prediction and a bounded test. Start small before scaling up. Keep diagnostics
-distinct from candidate methods.
+Every result is compared against these, under this protocol, at matched
+compute. Anything else is not a result.
 
-## Standards of evidence
+| name | what it is | command |
+|---|---|---|
+| TODO | TODO | TODO |
 
-A claim of improvement needs more than one seed and a comparison against
-[`baseline.md`](baseline.md) under its protocol at matched compute. A
-difference inside seed variance is not a result; say so and run more seeds.
+Seeds: TODO. Budget: TODO. Metrics: TODO, reported as mean ± SE over seeds. A
+difference inside seed variance is not a result.
 
-## Directions
+## Resources
 
-Each direction is a brief in `directions/<slug>.md`, written by the human:
-its question, mechanism and first experiment. One agent holds each direction on
-its own branch and reports in `experiments/<slug>/README.md`. The host starts
-the agent for a brief marked `status: active` and stops it otherwise.
+- Paper: TODO Overleaf git URL (`https://git.overleaf.com/<id>`), cloned at `paper/`.
+- Hugging Face repo for kept artifacts: TODO `<org>/<repo>`.
+- Datasets and models to use: TODO.
 
 ## Retired directions
-
-A direction that met its kill criterion; its branch stays as the record.
 
 | direction | retired | why |
 |---|---|---|

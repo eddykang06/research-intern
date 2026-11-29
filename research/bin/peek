@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# peek <slug> [lines]
+# Prints the last lines (default 40) of an agent's screen, so the lead can read
+# its reply to a tell. Hops to the host node if needed.
+set -euo pipefail
+. "$(dirname "$0")/lib.sh"
+
+[[ -n ${1:-} ]] || die "usage: peek <slug> [lines]"
+on_host "$@"
+tmux capture-pane -p -J -S -1000 -t "=$NAME-$1:agent" | grep -v '^[[:space:]]*$' | tail -n "${2:-40}"

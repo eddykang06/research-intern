@@ -4,10 +4,9 @@ cluster:
 ---
 
 <!-- A brief. Copy to directions/<slug>.md (lowercase, digits, hyphens) and set
-status: active to start an agent on it within 5 minutes; set it back to paused
-to stop the agent. `cluster:` pins it to the host whose ri.local.conf has that
-CLUSTER; leave it empty if you use one cluster. Files starting with _ are
-ignored. -->
+status: active to start an agent on it within 5 minutes (paused briefs are
+not started). `cluster:` pins it to one Slurm cluster (by its
+ClusterName); leave it empty if you use one. Files starting with _ are ignored. -->
 
 ## Question
 
