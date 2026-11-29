@@ -21,6 +21,8 @@ Needs Slurm, tmux, git and an agent CLI on the cluster.
 2. On the cluster, in a clone of the project: `research/bin/host`. The first
    run asks which partition to use.
 3. Fill in `research/README.md`: goal, conventions, baselines, resources.
+   Log in to the tools agents use there once per cluster, e.g. `hf auth login`
+   and a git credential helper for Overleaf.
 
 Rerun `install` to update `research/bin/`.
 
@@ -35,7 +37,7 @@ It can report on every direction, edit briefs, message agents and edit the paper
 | Redirect an agent | Edit its brief or `research/README.md` and push; it sees the diff next turn |
 | Talk to one agent | `research/bin/attach <slug>`; close the terminal to leave, never exit the agent |
 | Message agents | `research/bin/tell <slug\|all> "<message>"`; `research/bin/peek <slug>` shows the reply |
-| Stop an agent | Set its brief to `status: paused`, then `tmux kill-session -t =<name>-<slug>` on the host node |
+| Stop an agent | Set its brief to `status: paused` and push; `active` resumes it |
 | Pin to a cluster | `cluster: <name>` in the brief |
 | Apply changes to `research/bin/` | `research/bin/host` |
 

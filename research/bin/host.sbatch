@@ -7,7 +7,7 @@
 # each brief research/directions/<slug>.md with `status: active` meant for this
 # cluster, makes sure tmux session $NAME-<slug> runs the agent in .wt/<slug>
 # (opening the direction first if needed), and retypes $PROMPT if the agent's
-# screen has not changed for NUDGE_MIN minutes.
+# screen has not changed for NUDGE_MIN minutes. Other briefs' sessions are stopped.
 # Ten minutes before its time limit it hands over to a fresh host job; agents
 # resume with $AGENT_RESUME.
 set -uo pipefail
@@ -63,7 +63,8 @@ while true; do
     [[ $f == *.md && $s != _* ]] || continue
     c=$(field "$s" cluster)
     [[ -z $c || $c == "$CLUSTER" ]] || continue
-    [[ $(field "$s" status) == active ]] && start "$s" && nudge "$s"
+    if [[ $(field "$s" status) == active ]]; then start "$s" && nudge "$s"
+    elif tmux kill-session -t "=$NAME-$s" 2>/dev/null; then echo "$(date -u +%FT%TZ) stopped $NAME-$s"; fi
   done
   sleep $(( CYCLE * 60 )) & wait $!
 done
