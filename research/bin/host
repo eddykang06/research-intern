@@ -24,5 +24,5 @@ mkdir -p "$WT"
 new=$(sbatch --parsable -J "$NAME-host" -D "$MAIN" -o "$WT/$NAME-host-%j.out" \
   -p "$HOST_PARTITION" -t "$HOST_TIME" -c "$HOST_CPUS" --mem="$HOST_MEM" \
   --signal=B:USR1@600 ${old:+--dependency=afterany:$old} "$RI_BIN/host.sbatch")
-[[ -z $old ]] || scancel ${old//:/ }
+[[ -z $old ]] || tr : '\n' <<< "$old" | xargs scancel
 echo "submitted $new${old:+, replacing $old}"

@@ -44,7 +44,7 @@ start() {
 }
 
 nudge() {
-  local s=$1 f="$WT/.idle-$1" now old= n=0
+  local s=$1 f="$WT/.idle-$1" now old="" n=0
   (( NUDGE_MIN > 0 )) || return
   now=$(tmux capture-pane -p -t "=$NAME-$s:agent" | cksum | tr ' ' _)
   [[ -f $f ]] && read -r old n < "$f"

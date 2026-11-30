@@ -1,73 +1,91 @@
 # research-intern
 
-Run ML research with coding agents on Slurm clusters, steered from markdown
-notes.
+[![ci](https://github.com/eddykang06/research-intern/actions/workflows/ci.yml/badge.svg)](https://github.com/eddykang06/research-intern/actions/workflows/ci.yml)
+[![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-You write one brief per research direction. Each active brief gets its own
-agent, on its own branch and git worktree, in a tmux session kept alive by a
-long CPU job (the host). A lead agent oversees them all and is the one you
-talk to. Agents submit jobs through a gate that enforces your compute budget.
-Any terminal agent works.
+**A team of coding agents for your research, running on your Slurm cluster.**
 
-## Install
+Write a short brief for each research direction. Each one gets its own agent,
+on its own git branch, in a persistent session on your cluster. It designs
+experiments, submits jobs within your compute budget and reports back. A lead
+agent keeps track of them all, so you talk to one agent instead of many.
 
-Needs Slurm, tmux, git and an agent CLI on the cluster.
+- **Any terminal agent:** Claude Code, Codex, Gemini CLI or your own.
+- **Plain files:** briefs and reports are markdown in your repo; edit them anywhere, including Obsidian.
+- **Budgeted:** every job passes a gate that enforces your time, memory and GPU limits.
+- **Nothing to host:** bash, tmux and git. No server, database or Python dependencies.
 
-1. From your project's repo:
-   ```bash
-   path/to/research-intern/install
-   git add research .gitignore && git commit -m "Add research-intern" && git push
-   ```
-2. On the cluster, in a clone of the project: `research/bin/host`. The first
-   run asks which partition to use.
-3. Fill in `research/README.md`: goal, conventions, baselines, resources.
-   Log in to the tools agents use there once per cluster, e.g. `hf auth login`
-   and a git credential helper for Overleaf.
+## Quickstart
 
-Rerun `install` to update `research/bin/`.
+Requires Slurm, tmux, git and an agent CLI on the cluster.
+
+```bash
+# 1. Add it to your project (from the project's repo)
+git clone --depth 1 https://github.com/eddykang06/research-intern ~/research-intern
+~/research-intern/install
+git add research .gitignore && git commit -m "Add research-intern" && git push
+
+# 2. Start the host (on the cluster, in a clone of the project)
+research/bin/host
+
+# 3. Start a direction: write the brief, set status: active, push
+cp research/directions/_example.md research/directions/my-idea.md
+```
+
+Within five minutes an agent is working on `my-idea`. Talk to the lead with
+`research/bin/attach lead`.
+
+Then fill in `research/README.md`: your goal, conventions, baselines and the
+resources agents should use (an Overleaf project, a Hugging Face repo). Log in
+to those tools once per cluster, e.g. `hf auth login`.
+
+## How it works
+
+```
+you ── briefs ──────► git remote ◄────── reports, code ── agents
+                          │
+cluster  host job: a long CPU job that keeps the sessions alive
+           lead           main checkout   answers you, edits briefs, messages agents
+           <slug> × N     .wt/<slug>      one agent per active brief, branch agent/<slug>
+                │
+                └── research/bin/submit ──► Slurm queue, within your limits
+```
+
+- **Git is the only channel.** Briefs go down as commits, results come up as
+  pushes. Any machine with a clone sees the same state.
+- **One direction, one agent, one branch.** Agents never touch each other's
+  files, so merges stay clean.
+- **Instructions arrive as diffs.** When you edit a brief or `research/README.md`,
+  the agent sees exactly what changed at its next turn.
+- **It keeps going.** The host retypes the prompt to idle agents, and hands over
+  to a fresh job before its time limit; agents resume where they left off.
 
 ## Use
 
-Talk to the lead: `ssh -t <cluster> 'cd <project> && research/bin/attach lead'`.
-It can report on every direction, edit briefs, message agents and edit the paper.
-
 | To | Do |
 |---|---|
-| Start a direction | Copy `research/directions/_example.md` to `<slug>.md`, set `status: active`, push |
-| Redirect an agent | Edit its brief or `research/README.md` and push; it sees the diff next turn |
-| Talk to one agent | `research/bin/attach <slug>`; close the terminal to leave, never exit the agent |
-| Message agents | `research/bin/tell <slug\|all> "<message>"`; `research/bin/peek <slug>` shows the reply |
-| Stop an agent | Set its brief to `status: paused` and push; `active` resumes it |
+| Start or stop a direction | Set `status: active` or `paused` in its brief and push |
+| Redirect an agent | Edit its brief or `research/README.md` and push |
+| Ask about the project | `research/bin/attach lead` |
+| Talk to one agent | `research/bin/attach <slug>`; close the terminal to leave |
+| Message agents | `research/bin/tell <slug\|all> "<message>"`, then `research/bin/peek <slug>` |
 | Pin to a cluster | `cluster: <name>` in the brief |
-| Apply changes to `research/bin/` | `research/bin/host` |
+| Update or restart | Rerun `install` and push; on the cluster, `git pull && research/bin/host` |
 
-Briefs are plain markdown, so keep them in Obsidian: open `research/` as a
-vault and let the Obsidian Git plugin push your edits.
+## Configure
 
-## Layout
+`research/ri.conf` is shared by every cluster:
 
-```
-research/
-  ri.conf               project config: agent command, job limits
-  ri.local.conf         per-cluster overrides (gitignored)
-  AGENTS.md             rules for the lead and direction agents
-  README.md             goal, conventions, baselines, resources (Overleaf, HF)
-  directions/<slug>.md  your briefs
-  experiments/<slug>/   each agent's short report
-  runs/<slug>.jsonl     each agent's run log
-  bin/  host     submit or restart the host job
-        open     create a direction's branch, worktree and report
-        submit   the only way agents reach the queue
-        news     show an agent what changed in its instructions
-        tell, peek, attach   talk to agents
-paper/                  Overleaf clone, managed by the lead (gitignored)
-```
+| Key | Default | |
+|---|---|---|
+| `AGENT_START`, `AGENT_RESUME` | Claude Code | the agent command, see below |
+| `MAX_MINUTES`, `MAX_MEM_GB`, `MAX_GPUS` | 720, 64, 1 | per-job limits |
+| `MAX_JOBS` | 2 | queued or running jobs per direction |
+| `NUDGE_MIN` | 30 | minutes idle before the prompt is retyped |
 
-## Agents
-
-The host runs `$AGENT_RESUME "$PROMPT" || $AGENT_START "$PROMPT"` in each
-session and retypes `$PROMPT` to a direction agent idle for `NUDGE_MIN`
-minutes. Set these in `ri.conf`:
+`research/ri.local.conf` (gitignored) holds per-cluster settings: the host's
+partition, which `research/bin/host` asks for on first run, and optionally
+`SCRATCH`, `MAIL_USER` or `SBATCH_ACCOUNT`.
 
 | Agent | `AGENT_START` | `AGENT_RESUME` |
 |---|---|---|
@@ -75,11 +93,27 @@ minutes. Set these in `ri.conf`:
 | Codex CLI | `codex --dangerously-bypass-approvals-and-sandbox` | `codex --dangerously-bypass-approvals-and-sandbox resume --last` |
 | Gemini CLI | `gemini --yolo -i` | `gemini --yolo --resume latest -i` |
 
-## Design
+Agents run without permission prompts; the submit gate and branch isolation
+are the guardrails.
 
-- Git is the only channel: briefs go down as commits, reports come up as pushes.
-- One agent, one branch, one worktree. The remote branch is the lock between
-  clusters.
-- Agents run without permission prompts, so `submit` is the guard: it refuses
-  jobs without `--time` and `--mem`, over the limits, arrays and multi-node.
-- The host hands over to a fresh job before its time limit; agents resume.
+## Files
+
+```
+research/
+├── README.md          your goal, conventions, baselines, resources
+├── AGENTS.md          rules for the lead and direction agents
+├── ri.conf            project config
+├── directions/        your briefs, one per direction
+├── experiments/       each agent's short report
+├── runs/              each agent's run log
+└── bin/
+    ├── host           start or restart the host job
+    ├── submit         the only way agents reach the queue
+    ├── attach, tell, peek
+    ├── news, open     used by agents and the host
+    └── host.sbatch, lib.sh
+```
+
+## License
+
+[MIT](LICENSE)
