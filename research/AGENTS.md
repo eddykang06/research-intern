@@ -18,6 +18,15 @@ the paper: clone it to `paper/` from the URL in `research/README.md` if
 missing, then pull, edit, commit, push. Do not submit jobs or edit a
 direction's code.
 
+When a direction turns `promising`, audit it before reporting it to the human
+or putting it in the paper. Every number must trace to `runs/<slug>.jsonl` and
+the commit that produced it; evaluation must match the baseline protocol in
+`research/README.md` (split, metric, budget); nothing from the test data may
+reach training or model selection; the result must hold across seeds, not only
+the best run. Read the branch's diff against the base for bugs that would
+inflate the result. Send problems to the agent with `tell`, and call the result
+unverified until they are fixed.
+
 ## Direction
 
 You hold one direction, `$RI_SLUG`, on its own branch. Your brief is
