@@ -11,10 +11,10 @@ alive on a CPU job. The agent writes code for your experiments, submits jobs thr
 that enforces your compute limit, and keeps a short status report on its branch. You talk to a
 single lead agent that tracks each direction.
 
-The setup works with any terminal agent (Claude Code, Codex, Gemini CLI, etc) and
+The setup works with any terminal agent (Claude Code, Codex, Gemini CLI, etc.) and
 needs only bash, tmux, git and Slurm.
 
-## Install
+## Setup
 
 From your project's repo:
 
@@ -32,33 +32,34 @@ interns/bin/host
 
 The first run asks which partition the host job should use and remembers it.
 
-Fill in `interns/README.md` with your goal, conventions, baselines and any
-resources the agents should use, such as an Overleaf project or a Hugging Face
-repo (log in to those once per cluster, e.g. `hf auth login`).
+Fill in `interns/README.md` with overarching goals, conventions, baselines, and any
+resources the agents should reference, such as an Overleaf project or a Hugging Face
+repo (log in to these once per cluster, e.g. `hf auth login`).
 
 ## Usage
 
-To start a direction, copy `interns/directions/_example.md` to
-`interns/directions/<direction>.md`, write the brief, set `status: active` and
-push. An agent picks it up within a minute. Set `status: paused` to stop
-it. Edits to a brief or to `interns/README.md` reach the agent as a diff at
+To begin a new direction for your project, copy `interns/directions/_example.md` to
+`interns/directions/<direction>.md`. Describe the specific goals of this direction, as well
+as the experiments you want to agent to run. Then, set `status: active` and
+push. An agent will come to life within a minute. Set `status: paused` to stop
+it. Edits to a research note or to `interns/README.md` reach the agent as a diff at
 its next turn.
 
 To talk to the agents, run `interns/bin/attach` on the cluster. It opens the
-lead; `Ctrl-b s` switches to any other agent and `Ctrl-b d` detaches. An agent
+lead. `Ctrl-b s` switches to any other agent and `Ctrl-b d` detaches. An agent
 that exits is restarted. Add `cluster: <name>` to a brief to run it on one
 cluster only.
 
 To update, rerun `install` and push, then run `git pull && interns/bin/host`
-on the cluster. That replaces the host job; agents resume where they left off.
+on the cluster. That replaces the host job, and the agents resume where they left off.
 The host job keeps a successor queued, so it comes back after a time limit or a
 node failure. To stop it, `scancel -n <NAME>-host`.
 
-Briefs and notes are plain markdown, so any editor works as long as you push
-your edits. Obsidian works well: open the project folder as a vault, and the
+Notes are plain markdown, so any editor works as long as you push
+your edits. Obsidian works well. Open the project folder as a vault, and the
 Obsidian Git plugin pulls and pushes for you on a timer.
 
-## Configuration
+## Configs
 
 `interns/ri.conf` is committed and shared by every cluster:
 
