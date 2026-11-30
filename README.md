@@ -44,15 +44,10 @@ push. An agent picks it up within a minute. Set `status: paused` to stop
 it. Edits to a brief or to `research/README.md` reach the agent as a diff at
 its next turn.
 
-```bash
-research/bin/attach lead               # talk to the lead
-research/bin/attach <slug>             # talk to one agent
-research/bin/tell <slug|all> "<msg>"   # send a message
-research/bin/peek <slug>               # read the end of its screen
-```
-
-To leave a session, detach with `Ctrl-b d`; an agent that exits is restarted. Add
-`cluster: <name>` to a brief to run it on one cluster only.
+To talk to the agents, run `research/bin/attach` on the cluster. It opens the
+lead; `Ctrl-b s` switches to any other agent and `Ctrl-b d` detaches. An agent
+that exits is restarted. Add `cluster: <name>` to a brief to run it on one
+cluster only.
 
 To update, rerun `install` and push, then run `git pull && research/bin/host`
 on the cluster. That replaces the host job; agents resume where they left off.
@@ -98,7 +93,7 @@ research/
   directions/    your briefs
   experiments/   the agents' reports
   runs/          the agents' run logs
-  bin/           host, submit, attach, tell, peek, news, open
+  bin/           host, submit, attach, news, open
 ```
 
 ## License

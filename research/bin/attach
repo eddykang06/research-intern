@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
 # attach [slug]
-# Opens the agent's tmux session for a direction, by default the one whose
-# worktree you are in. Hops to the host node if needed.
+# Opens an agent's tmux session: the lead by default, or the direction whose
+# worktree you are in. Ctrl-b s switches between agents, Ctrl-b d detaches.
+# Hops to the host node if needed.
 set -euo pipefail
 . "$(dirname "$0")/lib.sh"
 
-S=${1:-$(here_slug)}; [[ -n $S ]] || die "usage: attach <slug>"
+S=${1:-$(here_slug)}; S=${S:-lead}
 on_host "$S"
 tmux attach -t "=$S"

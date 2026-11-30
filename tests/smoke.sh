@@ -58,8 +58,6 @@ cycle "stopped two"
 if up demo || up two; then fail "pausing or deleting a brief did not stop its agent"; fi
 grep -q "lead had exited" "$T/host.log" || fail "host did not notice the lead exit"
 up lead || fail "host did not relaunch the lead"
-research/bin/tell lead "hello lead" > /dev/null && sleep 0.5
-research/bin/peek lead | grep -q "hello lead" || fail "tell or peek did not reach the lead"
 
 cd .wt/demo
 [[ -f research/experiments/demo/README.md ]] || fail "open did not create the report"

@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # news
-# For an agent: prints what the human changed in its instructions on
-# origin/$BASE since it last ran this (research/AGENTS.md, README.md and its own
-# brief), as diffs, and records them as seen. Silent when nothing changed or
+# For an agent: prints what changed in its instructions on origin/$BASE since
+# it last ran this (research/AGENTS.md, README.md and its own brief), as diffs,
+# and records them as seen. Silent when nothing changed or
 # outside a direction's worktree. The first run prints the full text.
 #
 # Agents run it at the start of each turn (the host's prompt says so). It also
@@ -29,7 +29,7 @@ for f in "${FILES[@]}"; do echo "$f $(git rev-parse -q --verify "$B:$f" || echo 
 
 [[ -z $out ]] && exit 0
 cat <<EOF
-The human has updated your instructions on $B since you last read them. These
+Your instructions on $B have changed since you last read them. These
 changes are direct instruction and supersede the earlier text; follow them from
 now. Do not merge $B just for this; \`git show $B:<path>\` gives the full text.
 $out
