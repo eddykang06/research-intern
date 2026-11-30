@@ -2,12 +2,14 @@
 # host.sbatch: the host job. Submit it with research/bin/host, which sets its
 # name, partition, time and resources from the config.
 #
-# It keeps the lead agent in tmux session $NAME-lead, in the main checkout.
+# It keeps the lead agent in tmux session $NAME-lead, in the main checkout, and
+# relaunches any agent that has exited to its shell.
 # Every 30 seconds it fast-forwards the main checkout to origin/$BASE, then for
 # each brief research/directions/<slug>.md with `status: active` meant for this
 # cluster, makes sure tmux session $NAME-<slug> runs the agent in .wt/<slug>
 # (opening the direction first if needed), and retypes $PROMPT if the agent's
-# screen has not changed for NUDGE_MIN minutes. Other briefs' sessions are stopped.
+# screen has not changed for NUDGE_MIN minutes. Any other agent is stopped:
+# its brief was paused, deleted, renamed or moved to another cluster.
 # On start it queues its own successor, which runs once this job ends for any
 # reason (time limit, node failure, cancellation); agents resume with
 # $AGENT_RESUME. `scancel -n $NAME-host` stops both.
@@ -24,7 +26,7 @@ mkdir -p "$(dirname "$HOSTFILE")" && hostname > "$HOSTFILE"
 
 field() {  # field <slug> <key>: a frontmatter value of the brief on origin/$BASE
   git show "origin/$BASE:research/directions/$1.md" 2>/dev/null \
-    | sed -n "s/^$2:[[:space:]]*//p" | head -n1 | tr -d '\r"'"'"
+    | sed -n "s/^$2:[[:space:]]*//p" | head -n1 | tr -d '\r"'"'" | sed 's/[[:space:]]*$//'
 }
 
 launch() {  # launch <slug> <dir> <prompt>: run the agent in tmux session $NAME-<slug>
@@ -36,9 +38,15 @@ launch() {  # launch <slug> <dir> <prompt>: run the agent in tmux session $NAME-
   echo "$(date -u +%FT%TZ) started $NAME-$1"
 }
 
+alive() {  # alive <slug>: its agent is running; a session left at a bare shell is removed
+  local cmd; cmd=$(tmux list-panes -t "=$NAME-$1:agent" -F '#{pane_current_command}' 2>/dev/null) || return 1
+  [[ $cmd != "$(basename "$(tmux show -gv default-shell)")" ]] && return
+  tmux kill-session -t "=$NAME-$1"; echo "$(date -u +%FT%TZ) $NAME-$1 had exited"; return 1
+}
+
 start() {
   local s=$1 wt="$WT/$1"
-  tmux has-session -t "=$NAME-$s" 2>/dev/null && return
+  alive "$s" && return
   [[ -d $wt ]] || "$RI_BIN/open" "$s" || return
   git -C "$wt" merge -q --no-edit "origin/$BASE" || git -C "$wt" merge --abort
   launch "$s" "$wt" "$PROMPT"
@@ -55,17 +63,20 @@ nudge() {
 }
 
 while true; do
-  tmux has-session -t "=$NAME-lead" 2>/dev/null \
-    || launch lead "$MAIN" "You are the lead agent. Read research/AGENTS.md and follow it."
+  alive lead || launch lead "$MAIN" "You are the lead agent. Read research/AGENTS.md and follow it."
   timeout 60 git fetch -q origin   # a hung fetch must not stall the loop
   git merge -q --ff-only "origin/$BASE" 2>/dev/null
-  for f in $(git ls-tree --name-only "origin/$BASE" research/directions/); do
+  active=" lead "
+  while read -r f; do
     s=$(basename "$f" .md)
-    [[ $f == *.md && $s != _* ]] || continue
+    [[ $f == *.md && $s =~ ^[a-z0-9][a-z0-9-]*$ ]] || continue
     c=$(field "$s" cluster)
-    [[ -z $c || $c == "$CLUSTER" ]] || continue
-    if [[ $(field "$s" status) == active ]]; then start "$s" && nudge "$s"
-    elif tmux kill-session -t "=$NAME-$s" 2>/dev/null; then echo "$(date -u +%FT%TZ) stopped $NAME-$s"; fi
+    [[ (-z $c || $c == "$CLUSTER") && $(field "$s" status) == active ]] || continue
+    active+="$s "
+    start "$s" && nudge "$s"
+  done < <(git ls-tree --name-only "origin/$BASE" research/directions/)
+  for s in $(tmux ls -F '#S' 2>/dev/null | sed -n "s/^$NAME-//p"); do
+    [[ $active == *" $s "* ]] || { tmux kill-session -t "=$NAME-$s"; echo "$(date -u +%FT%TZ) stopped $NAME-$s"; }
   done
   sleep "$CYCLE" & wait $!
 done

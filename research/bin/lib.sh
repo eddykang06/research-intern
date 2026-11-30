@@ -18,6 +18,9 @@ HOSTFILE="$HOME/.ri/$NAME.host"     # node running this project's host job
 
 die() { echo "$*" >&2; exit 1; }
 
+# Each project's sessions live on their own tmux server, named after it.
+tmux() { command tmux -L "$NAME" "$@"; }
+
 # Queue a host job (host.sbatch) that starts once the given jobs (a:b:...) end.
 host_job() {
   sbatch --parsable -J "$NAME-host" -D "$MAIN" -o "$WT/$NAME-host-%j.out" \

@@ -14,7 +14,7 @@ rm -rf "$DST/research/bin"
 cp -R "$SRC/bin" "$DST/research/bin"
 cp -Rn "$SRC/." "$DST/research/"
 if [[ -n $NEW ]]; then
-  name=$(basename "$DST" | tr 'A-Z_ ' 'a-z--')
+  name=$(basename "$DST" | tr '[:upper:]' '[:lower:]' | tr -cs 'a-z0-9\n' - | sed 's/^-*//; s/-*$//')
   base=$(git -C "$DST" rev-parse --abbrev-ref HEAD)
   sed -i.bak -e "s|^NAME=.*|NAME=$name|" -e "s|^BASE=.*|BASE=$base|" "$DST/research/ri.conf"
   rm "$DST/research/ri.conf.bak"

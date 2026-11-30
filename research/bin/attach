@@ -7,4 +7,4 @@ set -euo pipefail
 
 S=${1:-$(here_slug)}; [[ -n $S ]] || die "usage: attach <slug>"
 on_host "$S"
-exec tmux attach -t "=$NAME-$S"
+tmux attach -t "=$NAME-$S"

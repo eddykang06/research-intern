@@ -1,10 +1,9 @@
 #!/usr/bin/env bash
-# news [--start]
+# news
 # For an agent: prints what the human changed in its instructions on
 # origin/$BASE since it last ran this (research/AGENTS.md, README.md and its own
 # brief), as diffs, and records them as seen. Silent when nothing changed or
-# outside a direction's worktree. The first run prints
-# the full text. --start marks the worktree's own copies as already seen.
+# outside a direction's worktree. The first run prints the full text.
 #
 # Agents run it at the start of each turn (the host's prompt says so). It also
 # works as a prompt hook, e.g. Claude Code's UserPromptSubmit.
@@ -17,9 +16,6 @@ FILES=(research/AGENTS.md research/README.md "research/directions/$S.md")
 SEEN=$(git rev-parse --git-path ri-news-seen)
 
 timeout 20 git fetch -q origin "$BASE" 2>/dev/null || exit 0
-if [[ ${1:-} == --start ]]; then
-  for f in "${FILES[@]}"; do echo "$f $(git rev-parse -q --verify "HEAD:$f" || echo none)"; done > "$SEEN"
-fi
 
 out=""
 for f in "${FILES[@]}"; do
