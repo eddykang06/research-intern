@@ -2,8 +2,8 @@
 # DESC="<what the job is for>" research/bin/submit <script.sbatch> [sbatch args...]
 #
 # The only sanctioned path from an agent to the Slurm queue. Run it from a
-# direction's worktree. It prints the plan, refuses a job outside the limits in
-# research/ri.conf, then submits it named after the direction. Agents run
+# direction's worktree. It refuses a job outside the limits in research/ri.conf,
+# then submits it named after the direction. Agents run
 # without permission prompts, so these limits are the gate.
 set -euo pipefail
 . "$(dirname "$0")/lib.sh"
@@ -14,7 +14,7 @@ SCRIPT="${1:-}"; shift || true
 [[ -f $SCRIPT ]] || die "usage: DESC=\"<what the job is for>\" research/bin/submit <script.sbatch> [sbatch args...]"
 command -v sbatch >/dev/null || die "sbatch not found; submit from a Slurm cluster"
 
-refuse() { echo "  REFUSING: $*" >&2; exit 1; }
+refuse() { echo "REFUSING: $*" >&2; exit 1; }
 
 # The header as Slurm reads it: #SBATCH lines up to the first command, split
 # into words. Environment variables would override its limits, so drop those.
@@ -31,17 +31,10 @@ hdr() {  # hdr <long option>: its last value in the header
   done
   echo "$v"
 }
-TIME=$(hdr time); MEM=$(hdr mem); GRES=$(hdr gres); NODES=$(hdr nodes); PART=$(hdr partition); CPUS=$(hdr cpus-per-task)
+TIME=$(hdr time); MEM=$(hdr mem); GRES=$(hdr gres); NODES=$(hdr nodes)
 
 [[ -n ${DESC:-} ]] || refuse "no DESC; run as DESC=\"<a few words>\" research/bin/submit ..."
 TAG="$NAME-$S--$(date -u +%m%d-%H%M)--$(tr -cs 'A-Za-z0-9' '-' <<< "$DESC" | cut -c1-60 | sed 's/^-*//; s/-*$//')"
-
-echo
-echo "  plan   ${PART:-<default partition>} / ${GRES:-no gpu} / ${CPUS:-1} cpu / ${MEM:-<no mem>} / ${TIME:-<NO TIME LIMIT>}"
-echo "  script $SCRIPT"
-echo "  name   $TAG"
-[[ $# -gt 0 ]] && echo "  extra  $*"
-echo
 
 # Limits are read from the header only, so the header must carry them.
 for a in "$@"; do
@@ -69,5 +62,4 @@ N_JOBS=$(squeue -h -u "$USER" -o %j | grep -c "^$NAME-$S--" || true)
 (( N_JOBS < MAX_JOBS )) || refuse "$N_JOBS jobs already queued or running for $S (limit $MAX_JOBS)."
 
 OUT=$(sbatch --parsable --job-name="$TAG" "$@" "$SCRIPT")
-echo "  submitted $OUT"
-echo "  check: squeue -j $OUT ; sacct -j $OUT"
+echo "submitted $OUT as $TAG"
