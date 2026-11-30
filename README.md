@@ -1,6 +1,6 @@
-# research-intern
+# research-interns
 
-[![ci](https://github.com/eddykang06/research-intern/actions/workflows/ci.yml/badge.svg)](https://github.com/eddykang06/research-intern/actions/workflows/ci.yml)
+[![ci](https://github.com/eddykang06/research-interns/actions/workflows/ci.yml/badge.svg)](https://github.com/eddykang06/research-interns/actions/workflows/ci.yml)
 [![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 Run your research directions as coding agents on a Slurm cluster.
@@ -19,9 +19,9 @@ needs only bash, tmux, git and Slurm.
 From your project's repo:
 
 ```bash
-git clone --depth 1 https://github.com/eddykang06/research-intern ~/research-intern
-~/research-intern/install
-git add research .gitignore && git commit -m "Add research-intern" && git push
+git clone --depth 1 https://github.com/eddykang06/research-interns ~/research-interns
+~/research-interns/install
+git add research .gitignore && git commit -m "Add research-interns" && git push
 ```
 
 Then, on the cluster, in a clone of the project:
