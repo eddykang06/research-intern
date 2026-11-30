@@ -18,6 +18,13 @@ HOSTFILE="$HOME/.ri/$NAME.host"     # node running this project's host job
 
 die() { echo "$*" >&2; exit 1; }
 
+# Queue a host job (host.sbatch) that starts once the given jobs (a:b:...) end.
+host_job() {
+  sbatch --parsable -J "$NAME-host" -D "$MAIN" -o "$WT/$NAME-host-%j.out" \
+    -p "$HOST_PARTITION" -t "$HOST_TIME" -c "$HOST_CPUS" --mem="$HOST_MEM" \
+    ${1:+--dependency=afterany:$1} "$RI_BIN/host.sbatch"
+}
+
 # Minutes in a Slurm time string (D-HH[:MM[:SS]], HH:MM:SS, MM[:SS]); 999999
 # for anything else, such as infinite.
 minutes() {

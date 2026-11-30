@@ -4,6 +4,7 @@
 # running, the new job waits for it to end and the old one is cancelled, so the
 # same command restarts the host after you change research/bin/. The first run
 # on a cluster asks which partition to use and saves it in research/ri.local.conf.
+# To stop the host: scancel -n <NAME>-host
 set -euo pipefail
 . "$(dirname "$0")/lib.sh"
 
@@ -21,8 +22,6 @@ fi
 
 old=$(squeue -h -u "$USER" -n "$NAME-host" -o %i | paste -sd: -)
 mkdir -p "$WT"
-new=$(sbatch --parsable -J "$NAME-host" -D "$MAIN" -o "$WT/$NAME-host-%j.out" \
-  -p "$HOST_PARTITION" -t "$HOST_TIME" -c "$HOST_CPUS" --mem="$HOST_MEM" \
-  --signal=B:USR1@600 ${old:+--dependency=afterany:$old} "$RI_BIN/host.sbatch")
+new=$(host_job "$old")
 [[ -z $old ]] || tr : '\n' <<< "$old" | xargs scancel
 echo "submitted $new${old:+, replacing $old}"

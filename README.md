@@ -56,6 +56,8 @@ To leave a session, close the terminal; don't exit the agent. Add
 
 To update, rerun `install` and push, then run `git pull && research/bin/host`
 on the cluster. That replaces the host job; agents resume where they left off.
+The host job keeps a successor queued, so it comes back after a time limit or a
+node failure. To stop it, `scancel -n <NAME>-host`.
 
 If you keep notes in Obsidian, open the project folder as a vault and use the
 Obsidian Git plugin to push your edits.

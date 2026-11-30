@@ -1,16 +1,21 @@
 #!/usr/bin/env bash
-# tests/smoke.sh: installs into a scratch project with a fake Slurm and checks
-# the parts that need no cluster: install, host's first-run setup, open, submit
-# and news. Run from anywhere; exits non-zero on the first failure.
+# tests/smoke.sh: installs into a scratch project with a fake Slurm and a dummy
+# agent, and checks install, host's first-run setup, one cycle of the host job
+# (lead, start, successor, pause), open, submit and news. Run from anywhere;
+# exits non-zero on the first failure.
 set -euo pipefail
 
 SRC=$(cd "$(dirname "$0")/.." && pwd)
-T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
-export HOME=$T PATH="$T/fake:$PATH"
+T=$(mktemp -d)
+unset TMUX   # else tmux ignores TMUX_TMPDIR and uses the caller's server
+export HOME=$T PATH="$T/fake:$PATH" TMUX_TMPDIR=$T
+trap 'tmux kill-server 2>/dev/null; rm -rf "$T"' EXIT
 fail() { echo "FAIL: $*" >&2; exit 1; }
 
 mkdir "$T/fake"
-printf '#!/bin/sh\necho 42\n' > "$T/fake/sbatch"
+# shellcheck disable=SC2016  # expands in the fake, not here
+printf '#!/bin/sh\necho "$@" >> "$HOME/sbatch.log"; echo 42\n' > "$T/fake/sbatch"
+printf '#!/bin/sh\necho "ClusterName = test"\n' > "$T/fake/scontrol"
 printf '#!/bin/sh\nprintf "short 12:00:00\\nlong* 7-00:00:00\\n"\n' > "$T/fake/sinfo"
 printf '#!/bin/sh\n' > "$T/fake/squeue"
 chmod +x "$T"/fake/*
@@ -30,7 +35,22 @@ git add -A && git commit -q -m setup && git push -q origin main
 echo | research/bin/host > /dev/null
 grep -qx 'HOST_PARTITION=long' research/ri.local.conf || fail "host did not pick the longest partition"
 
-research/bin/open demo > /dev/null
+# One host cycle: lead and demo start, a successor is queued; pausing stops demo.
+printf 'AGENT_START=true\nAGENT_RESUME=false\n' >> research/ri.local.conf
+cycle() {
+  SLURM_JOB_ID=7 research/bin/host.sbatch > "$T/host.log" 2>&1 & local pid=$!
+  for _ in $(seq 50); do grep -q "$1" "$T/host.log" && break; sleep 0.2; done
+  kill "$pid"
+}
+cycle "started my-project-demo"
+tmux has-session -t =my-project-lead || fail "host did not start the lead"
+tmux has-session -t =my-project-demo || fail "host did not start demo"
+grep -q afterany:7 "$T/sbatch.log" || fail "host did not queue a successor"
+sed -i 's/status: active/status: paused/' research/directions/demo.md
+git commit -qam pause && git push -q origin main
+cycle "stopped my-project-demo"
+if tmux has-session -t =my-project-demo 2>/dev/null; then fail "pausing did not stop demo"; fi
+
 cd .wt/demo
 [[ -f research/experiments/demo/README.md ]] || fail "open did not create the report"
 

@@ -11,11 +11,12 @@ point of contact. Answer questions about the whole project from the direction
 notes (`git show origin/<branch>:research/experiments/<slug>/README.md`), their
 runs files, and `squeue`. Change direction briefs, statuses and
 `research/README.md` when the human asks: `git pull --rebase`, edit, commit,
-push right away. Reach a direction agent with `research/bin/tell <slug>
-"<message>"` and read its reply with `research/bin/peek <slug>`. You are the
-only agent that edits the paper: clone it to `paper/` from the URL in
-`research/README.md` if missing, then pull, edit, commit, push.
-Do not submit jobs or edit a direction's code.
+push right away; if the push is rejected, pull with rebase and push again.
+Reach a direction agent with `research/bin/tell <slug> "<message>"` and read
+its reply with `research/bin/peek <slug>`. You are the only agent that edits
+the paper: clone it to `paper/` from the URL in `research/README.md` if
+missing, then pull, edit, commit, push. Do not submit jobs or edit a
+direction's code.
 
 ## Direction
 

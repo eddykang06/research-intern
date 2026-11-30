@@ -8,8 +8,9 @@
 # cluster, makes sure tmux session $NAME-<slug> runs the agent in .wt/<slug>
 # (opening the direction first if needed), and retypes $PROMPT if the agent's
 # screen has not changed for NUDGE_MIN minutes. Other briefs' sessions are stopped.
-# Ten minutes before its time limit it hands over to a fresh host job; agents
-# resume with $AGENT_RESUME.
+# On start it queues its own successor, which runs once this job ends for any
+# reason (time limit, node failure, cancellation); agents resume with
+# $AGENT_RESUME. `scancel -n $NAME-host` stops both.
 set -uo pipefail
 unset TMUX
 . research/bin/lib.sh
@@ -19,7 +20,7 @@ CYCLE=5   # minutes
 others=$(squeue -h -u "$USER" -n "$NAME-host" -t RUNNING -o %i | grep -vx "$SLURM_JOB_ID" || true)
 [[ -z $others ]] || die "another $NAME-host is already running: $others"
 mkdir -p "$(dirname "$HOSTFILE")" && hostname > "$HOSTFILE"
-trap '"$RI_BIN/host"; exit 0' USR1
+[[ -n $(squeue -h -u "$USER" -n "$NAME-host" -t PENDING -o %i) ]] || host_job "$SLURM_JOB_ID" >/dev/null
 
 field() {  # field <slug> <key>: a frontmatter value of the brief on origin/$BASE
   git show "origin/$BASE:research/directions/$1.md" 2>/dev/null \
