@@ -85,7 +85,8 @@ Agents run without permission prompts. The job gate and the one-branch-per-agent
 layout are what keep them in bounds.
 
 `research/ri.local.conf` is gitignored and holds settings for one cluster: the
-host partition, and optionally `SCRATCH`, `MAIL_USER` or `SBATCH_ACCOUNT`.
+host partition, and optionally `SCRATCH` or any sbatch input variable such as
+`SBATCH_ACCOUNT`.
 
 ## Layout
 

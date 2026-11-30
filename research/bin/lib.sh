@@ -10,7 +10,7 @@ set -a
 set +a
 
 # Per-cluster keys; ri.local.conf may set them.
-: "${CLUSTER:=}" "${SCRATCH:=}" "${MAIL_USER:=}"
+: "${CLUSTER:=}" "${SCRATCH:=}"
 : "${HOST_PARTITION:=}" "${HOST_TIME:=}" "${HOST_CPUS:=2}" "${HOST_MEM:=8G}"
 
 WT="$MAIN/.wt"                      # one worktree per direction: .wt/<slug>

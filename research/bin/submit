@@ -68,7 +68,6 @@ if [[ $GRES == gpu* ]]; then N_GPU=${GRES##*:}; [[ $N_GPU =~ ^[0-9]+$ ]] || N_GP
 N_JOBS=$(squeue -h -u "$USER" -o %j | grep -c "^$NAME-$S--" || true)
 (( N_JOBS < MAX_JOBS )) || refuse "$N_JOBS jobs already queued or running for $S (limit $MAX_JOBS)."
 
-OUT=$(sbatch --parsable --job-name="$TAG" \
-        ${MAIL_USER:+--mail-type=END --mail-user="$MAIL_USER"} "$@" "$SCRIPT")
+OUT=$(sbatch --parsable --job-name="$TAG" "$@" "$SCRIPT")
 echo "  submitted $OUT"
 echo "  check: squeue -j $OUT ; sacct -j $OUT"
