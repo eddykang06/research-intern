@@ -19,7 +19,7 @@ if [[ -n $NEW ]]; then
   sed -i.bak -e "s|^NAME=.*|NAME=$name|" -e "s|^BASE=.*|BASE=$base|" "$DST/research/ri.conf"
   rm "$DST/research/ri.conf.bak"
 fi
-for l in .wt/ paper/ research/ri.local.conf; do
+for l in .wt/ paper/ .obsidian/ research/ri.local.conf; do
   grep -qxF "$l" "$DST/.gitignore" 2>/dev/null || echo "$l" >> "$DST/.gitignore"
 done
 

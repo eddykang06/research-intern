@@ -39,6 +39,9 @@ Then fill in `research/README.md`: your goal, conventions, baselines and the
 resources agents should use (an Overleaf project, a Hugging Face repo). Log in
 to those tools once per cluster, e.g. `hf auth login`.
 
+To edit briefs in Obsidian, open your project's folder as a vault (it takes
+the project's name) and let the Obsidian Git plugin push your changes.
+
 ## How it works
 
 ```
