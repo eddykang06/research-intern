@@ -40,9 +40,9 @@ repo (log in to these once per cluster, e.g. `hf auth login`).
 
 To begin a new direction for your project, copy `interns/directions/_example.md` to
 `interns/directions/<direction>.md`. Describe the specific goals of this direction, as well
-as the experiments you want to agent to run. Then, set `status: active` and
+as the experiments you want the agent to run. Then, set `status: active` and
 push. An agent will come to life within a minute. Set `status: paused` to stop
-it. Edits to a research note or to `interns/README.md` reach the agent as a diff at
+it. Edits to a brief or to `interns/README.md` reach the agent as a diff at
 its next turn.
 
 To talk to the agents, run `interns/bin/attach` on the cluster. It opens the
