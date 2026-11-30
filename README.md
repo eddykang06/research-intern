@@ -59,8 +59,9 @@ on the cluster. That replaces the host job; agents resume where they left off.
 The host job keeps a successor queued, so it comes back after a time limit or a
 node failure. To stop it, `scancel -n <NAME>-host`.
 
-If you keep notes in Obsidian, open the project folder as a vault and use the
-Obsidian Git plugin to push your edits.
+Briefs and notes are plain markdown, so any editor works as long as you push
+your edits. Obsidian works well: open the project folder as a vault, and the
+Obsidian Git plugin pulls and pushes for you on a timer.
 
 ## Configuration
 
