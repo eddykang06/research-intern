@@ -2,11 +2,11 @@
 # host.sbatch: the host job. Submit it with research/bin/host, which sets its
 # name, partition, time and resources from the config.
 #
-# It keeps the lead agent in tmux session $NAME-lead, in the main checkout, and
-# relaunches any agent that has exited to its shell.
+# On the project's tmux server it keeps the lead agent in session `lead`, in the
+# main checkout, and relaunches any agent that has exited to its shell.
 # Every 30 seconds it fast-forwards the main checkout to origin/$BASE, then for
 # each brief research/directions/<slug>.md with `status: active` meant for this
-# cluster, makes sure tmux session $NAME-<slug> runs the agent in .wt/<slug>
+# cluster, makes sure session <slug> runs the agent in .wt/<slug>
 # (opening the direction first if needed), and retypes $PROMPT if the agent's
 # screen has not changed for NUDGE_MIN minutes. Any other agent is stopped:
 # its brief was paused, deleted, renamed or moved to another cluster.
@@ -29,19 +29,21 @@ field() {  # field <slug> <key>: a frontmatter value of the brief on origin/$BAS
     | sed -n "s/^$2:[[:space:]]*//p" | head -n1 | tr -d '\r"'"'" | sed 's/[[:space:]]*$//'
 }
 
-launch() {  # launch <slug> <dir> <prompt>: run the agent in tmux session $NAME-<slug>
+log() { echo "$(date -u +%FT%TZ) $*"; }
+
+launch() {  # launch <slug> <dir> <prompt>: run the agent in tmux session <slug>
   local env p
-  env="export CLUSTER=$CLUSTER RI_SLUG=$1 RI_MAIN=$(printf %q "$MAIN") RI_SCRATCH=$(printf %q "${SCRATCH:+$SCRATCH/$1}")"
+  env="export RI_SLUG=$1 RI_MAIN=$(printf %q "$MAIN") RI_SCRATCH=$(printf %q "${SCRATCH:+$SCRATCH/$1}")"
   p=$(printf %q "$3")
-  tmux new-session -d -s "$NAME-$1" -n agent -c "$2"
-  tmux send-keys -t "=$NAME-$1:agent" "$env; $AGENT_RESUME $p || $AGENT_START $p" C-m
-  echo "$(date -u +%FT%TZ) started $NAME-$1"
+  tmux new-session -d -s "$1" -c "$2"
+  tmux send-keys -t "=$1:" "$env; $AGENT_RESUME $p || $AGENT_START $p" C-m
+  log "started $1"
 }
 
 alive() {  # alive <slug>: its agent is running; a session left at a bare shell is removed
-  local cmd; cmd=$(tmux list-panes -t "=$NAME-$1:agent" -F '#{pane_current_command}' 2>/dev/null) || return 1
+  local cmd; cmd=$(tmux list-panes -t "=$1:" -F '#{pane_current_command}' 2>/dev/null) || return 1
   [[ $cmd != "$(basename "$(tmux show -gv default-shell)")" ]] && return
-  tmux kill-session -t "=$NAME-$1"; echo "$(date -u +%FT%TZ) $NAME-$1 had exited"; return 1
+  tmux kill-session -t "=$1"; log "$1 had exited"; return 1
 }
 
 start() {
@@ -52,14 +54,14 @@ start() {
   launch "$s" "$wt" "$PROMPT"
 }
 
+declare -A screen idle   # per agent: last screen checksum, seconds unchanged
 nudge() {
-  local s=$1 f="$WT/.idle-$1" now old="" n=0
+  local s=$1 now
   (( NUDGE_MIN > 0 )) || return
-  now=$(tmux capture-pane -p -t "=$NAME-$s:agent" | cksum | tr ' ' _)
-  [[ -f $f ]] && read -r old n < "$f"
-  if [[ $now == "$old" ]]; then n=$(( n + CYCLE )); else n=0; fi
-  if (( n >= NUDGE_MIN * 60 )); then "$RI_BIN/tell" "$s" "$PROMPT" >/dev/null; n=0; echo "$(date -u +%FT%TZ) nudged $s"; fi
-  echo "$now $n" > "$f"
+  now=$(tmux capture-pane -p -t "=$s:" | cksum)
+  if [[ $now == "${screen[$s]:-}" ]]; then idle[$s]=$(( ${idle[$s]:-0} + CYCLE )); else idle[$s]=0; fi
+  screen[$s]=$now
+  if (( idle[$s] >= NUDGE_MIN * 60 )); then "$RI_BIN/tell" "$s" "$PROMPT" >/dev/null; idle[$s]=0; log "nudged $s"; fi
 }
 
 while true; do
@@ -75,8 +77,8 @@ while true; do
     active+="$s "
     start "$s" && nudge "$s"
   done < <(git ls-tree --name-only "origin/$BASE" research/directions/)
-  for s in $(tmux ls -F '#S' 2>/dev/null | sed -n "s/^$NAME-//p"); do
-    [[ $active == *" $s "* ]] || { tmux kill-session -t "=$NAME-$s"; echo "$(date -u +%FT%TZ) stopped $NAME-$s"; }
+  for s in $(tmux ls -F '#S' 2>/dev/null); do
+    [[ $active == *" $s "* ]] || { tmux kill-session -t "=$s"; log "stopped $s"; }
   done
   sleep "$CYCLE" & wait $!
 done

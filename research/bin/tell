@@ -10,7 +10,7 @@ set -euo pipefail
 on_host "$@"
 MSG=${2:-"Instruction from the human: run research/bin/news and follow any changes it shows. Commit and push."}
 
-if [[ $1 == all ]]; then slugs=$(tmux ls -F '#S' 2>/dev/null | sed -n "s/^$NAME-//p" | grep -vx lead || true); else slugs=$1; fi
+if [[ $1 == all ]]; then slugs=$(tmux ls -F '#S' 2>/dev/null | grep -vx lead || true); else slugs=$1; fi
 for s in $slugs; do
-  tmux send-keys -t "=$NAME-$s:agent" -l "$MSG" && tmux send-keys -t "=$NAME-$s:agent" Enter && echo "told $s"
+  tmux send-keys -t "=$s:" -l "$MSG" && tmux send-keys -t "=$s:" Enter && echo "told $s"
 done

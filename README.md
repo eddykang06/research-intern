@@ -6,7 +6,7 @@
 Run your research directions as coding agents on a Slurm cluster.
 
 You write a short markdown file for each research direction you want to explore. Each
-file gets an agent on its own git branch, running in a persistent tmux session that a stays
+file gets an agent on its own git branch, running in a persistent tmux session that stays
 alive on a CPU job. The agent writes code for your experiments, submits jobs through a gate
 that enforces your compute limit, and keeps a short status report on its branch. You talk to a
 single lead agent that tracks each direction.
@@ -51,7 +51,7 @@ research/bin/tell <slug|all> "<msg>"   # send a message
 research/bin/peek <slug>               # read the end of its screen
 ```
 
-To leave a session, close the terminal; don't exit the agent. Add
+To leave a session, detach with `Ctrl-b d`; an agent that exits is restarted. Add
 `cluster: <name>` to a brief to run it on one cluster only.
 
 To update, rerun `install` and push, then run `git pull && research/bin/host`

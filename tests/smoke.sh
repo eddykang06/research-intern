@@ -46,15 +46,15 @@ cycle() {
   for _ in $(seq 50); do grep -q "$1" "$T/host.log" && break; sleep 0.2; done
   kill "$pid"
 }
-up() { tmux -L my-project-v2 has-session -t "=my-project-v2-$1" 2>/dev/null; }
-cycle "started my-project-v2-two"
+up() { tmux -L my-project-v2 has-session -t "=$1" 2>/dev/null; }
+cycle "started two"
 for s in lead demo two; do up $s || fail "host did not start $s"; done
 grep -q afterany:7 "$T/sbatch.log" || fail "host did not queue a successor"
 grep -q usage "$T/host.log" && fail "host tried to open a brief whose name is not a slug"
 brief demo paused; git rm -q research/directions/two.md
 git commit -qam "pause demo, delete two" && git push -q origin main
-tmux -L my-project-v2 send-keys -t =my-project-v2-lead:agent C-c
-cycle "stopped my-project-v2-two"
+tmux -L my-project-v2 send-keys -t =lead: C-c
+cycle "stopped two"
 if up demo || up two; then fail "pausing or deleting a brief did not stop its agent"; fi
 grep -q "lead had exited" "$T/host.log" || fail "host did not notice the lead exit"
 up lead || fail "host did not relaunch the lead"

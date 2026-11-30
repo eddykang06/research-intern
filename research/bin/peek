@@ -7,4 +7,4 @@ set -euo pipefail
 
 [[ -n ${1:-} ]] || die "usage: peek <slug> [lines]"
 on_host "$@"
-tmux capture-pane -p -J -S -1000 -t "=$NAME-$1:agent" | grep -v '^[[:space:]]*$' | tail -n "${2:-40}"
+tmux capture-pane -p -J -S -1000 -t "=$1:" | grep -v '^[[:space:]]*$' | tail -n "${2:-40}"
