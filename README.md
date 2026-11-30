@@ -9,7 +9,7 @@ You write a short markdown file for each research direction you want to explore.
 file gets an agent on its own git branch, running in a persistent tmux session that a stays
 alive on a CPU job. The agent writes code for your experiments, submits jobs through a gate
 that enforces your compute limit, and keeps a short status report on its branch. You talk to a
-single lead agent that tracks each direction. =
+single lead agent that tracks each direction.
 
 The setup works with any terminal agent (Claude Code, Codex, Gemini CLI, etc) and
 needs only bash, tmux, git and Slurm.
