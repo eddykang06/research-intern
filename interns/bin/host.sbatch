@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# host.sbatch: the host job. Submit it with research/bin/host, which sets its
+# host.sbatch: the host job. Submit it with interns/bin/host, which sets its
 # name, partition, time and resources from the config.
 #
 # On the project's tmux server it keeps the lead agent in session `lead`, in the
 # main checkout, and relaunches any agent that has exited to its shell.
 # Every 30 seconds it fast-forwards the main checkout to origin/$BASE, then for
-# each brief research/directions/<direction>.md with `status: active` meant for
+# each brief interns/directions/<direction>.md with `status: active` meant for
 # this cluster, makes sure session <direction> runs the agent in .wt/<direction>
 # (opening the direction first if needed), and retypes $PROMPT if the agent's
 # screen has not changed for NUDGE_MIN minutes. Any other agent is stopped:
@@ -15,7 +15,7 @@
 # $AGENT_RESUME. `scancel -n $NAME-host` stops both.
 set -uo pipefail
 unset TMUX
-. research/bin/lib.sh
+. interns/bin/lib.sh
 CYCLE=30   # seconds
 : "${CLUSTER:=$(scontrol show config | awk '$1 == "ClusterName" {print $3}')}"
 
@@ -25,7 +25,7 @@ mkdir -p "$(dirname "$HOSTFILE")" && hostname > "$HOSTFILE"
 [[ -n $(squeue -h -u "$USER" -n "$NAME-host" -t PENDING -o %i) ]] || host_job "$SLURM_JOB_ID" >/dev/null
 
 field() {  # field <direction> <key>: a frontmatter value of its brief on origin/$BASE
-  git show "origin/$BASE:research/directions/$1.md" 2>/dev/null \
+  git show "origin/$BASE:interns/directions/$1.md" 2>/dev/null \
     | sed -n "s/^$2:[[:space:]]*//p" | head -n1 | tr -d '\r"'"'" | sed 's/[[:space:]]*$//'
 }
 
@@ -65,7 +65,7 @@ nudge() {
 }
 
 while true; do
-  alive lead || launch lead "$MAIN" "You are the lead agent. Read research/AGENTS.md and follow it."
+  alive lead || launch lead "$MAIN" "You are the lead agent. Read interns/AGENTS.md and follow it."
   timeout 60 git fetch -q origin   # a hung fetch must not stall the loop
   git merge -q --ff-only "origin/$BASE" 2>/dev/null
   active=" lead "
@@ -76,7 +76,7 @@ while true; do
     [[ (-z $c || $c == "$CLUSTER") && $(field "$s" status) == active ]] || continue
     active+="$s "
     start "$s" && nudge "$s"
-  done < <(git ls-tree --name-only "origin/$BASE" research/directions/)
+  done < <(git ls-tree --name-only "origin/$BASE" interns/directions/)
   for s in $(tmux ls -F '#S' 2>/dev/null); do
     [[ $active == *" $s "* ]] || { tmux kill-session -t "=$s"; log "stopped $s"; }
   done

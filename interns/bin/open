@@ -13,20 +13,20 @@ BRANCH="$BRANCH_PREFIX$S"
 cd "$MAIN"
 
 timeout 60 git fetch -q origin
-git cat-file -e "origin/$BASE:research/directions/$S.md" 2>/dev/null \
-  || die "no brief research/directions/$S.md on origin/$BASE"
+git cat-file -e "origin/$BASE:interns/directions/$S.md" 2>/dev/null \
+  || die "no brief interns/directions/$S.md on origin/$BASE"
 if git show-ref -q "refs/heads/$BRANCH" "refs/remotes/origin/$BRANCH"; then
   die "branch $BRANCH already exists; to resume it here: git worktree add .wt/$S $BRANCH"
 fi
 
 git worktree add -q -b "$BRANCH" "$WT/$S" "origin/$BASE"
 cd "$WT/$S"
-mkdir -p "research/experiments/$S" research/runs
-sed "s|DIRECTION|$S|g" research/templates/experiment.md \
-  > "research/experiments/$S/README.md"
-: > "research/runs/$S.jsonl"
+mkdir -p "interns/experiments/$S" interns/runs
+sed "s|DIRECTION|$S|g" interns/templates/experiment.md \
+  > "interns/experiments/$S/README.md"
+: > "interns/runs/$S.jsonl"
 [[ -z $SCRATCH ]] || mkdir -p "$SCRATCH/$S"
-git add "research/experiments/$S/README.md" "research/runs/$S.jsonl"
+git add "interns/experiments/$S/README.md" "interns/runs/$S.jsonl"
 git commit -q -m "$S: open direction"
 git push -q -u origin "$BRANCH"
 echo "opened $BRANCH in $WT/$S"

@@ -2,8 +2,8 @@
 # host
 # Submits this project's host job (host.sbatch). If one is already queued or
 # running, the new job waits for it to end and the old one is cancelled, so the
-# same command restarts the host after you change research/bin/. The first run
-# on a cluster asks which partition to use and saves it in research/ri.local.conf.
+# same command restarts the host after you change interns/bin/. The first run on
+# a cluster asks which partition to use and saves it in interns/ri.local.conf.
 # To stop the host: scancel -n <NAME>-host
 set -euo pipefail
 . "$(dirname "$0")/lib.sh"
@@ -16,8 +16,8 @@ if [[ -z $HOST_PARTITION ]]; then
   HOST_PARTITION=${HOST_PARTITION:-$def}
   HOST_TIME=$(echo "$parts" | awk -v p="$HOST_PARTITION" '$2 == p {print $3}')
   [[ -n $HOST_TIME ]] || die "no partition $HOST_PARTITION"
-  printf 'HOST_PARTITION=%s\nHOST_TIME=%s\n' "$HOST_PARTITION" "$HOST_TIME" >> "$MAIN/research/ri.local.conf"
-  echo "saved to research/ri.local.conf"
+  printf 'HOST_PARTITION=%s\nHOST_TIME=%s\n' "$HOST_PARTITION" "$HOST_TIME" >> "$MAIN/interns/ri.local.conf"
+  echo "saved to interns/ri.local.conf"
 fi
 
 old=$(squeue -h -u "$USER" -n "$NAME-host" -o %i | paste -sd: -)

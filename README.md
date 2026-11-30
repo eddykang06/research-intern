@@ -21,35 +21,35 @@ From your project's repo:
 ```bash
 git clone --depth 1 https://github.com/eddykang06/research-interns ~/research-interns
 ~/research-interns/install
-git add research .gitignore && git commit -m "Add research-interns" && git push
+git add interns .gitignore && git commit -m "Add research-interns" && git push
 ```
 
 Then, on the cluster, in a clone of the project:
 
 ```bash
-research/bin/host
+interns/bin/host
 ```
 
 The first run asks which partition the host job should use and remembers it.
 
-Fill in `research/README.md` with your goal, conventions, baselines and any
+Fill in `interns/README.md` with your goal, conventions, baselines and any
 resources the agents should use, such as an Overleaf project or a Hugging Face
 repo (log in to those once per cluster, e.g. `hf auth login`).
 
 ## Usage
 
-To start a direction, copy `research/directions/_example.md` to
-`research/directions/<direction>.md`, write the brief, set `status: active` and
+To start a direction, copy `interns/directions/_example.md` to
+`interns/directions/<direction>.md`, write the brief, set `status: active` and
 push. An agent picks it up within a minute. Set `status: paused` to stop
-it. Edits to a brief or to `research/README.md` reach the agent as a diff at
+it. Edits to a brief or to `interns/README.md` reach the agent as a diff at
 its next turn.
 
-To talk to the agents, run `research/bin/attach` on the cluster. It opens the
+To talk to the agents, run `interns/bin/attach` on the cluster. It opens the
 lead; `Ctrl-b s` switches to any other agent and `Ctrl-b d` detaches. An agent
 that exits is restarted. Add `cluster: <name>` to a brief to run it on one
 cluster only.
 
-To update, rerun `install` and push, then run `git pull && research/bin/host`
+To update, rerun `install` and push, then run `git pull && interns/bin/host`
 on the cluster. That replaces the host job; agents resume where they left off.
 The host job keeps a successor queued, so it comes back after a time limit or a
 node failure. To stop it, `scancel -n <NAME>-host`.
@@ -60,7 +60,7 @@ Obsidian Git plugin pulls and pushes for you on a timer.
 
 ## Configuration
 
-`research/ri.conf` is committed and shared by every cluster:
+`interns/ri.conf` is committed and shared by every cluster:
 
 | Key | Default | Meaning |
 |---|---|---|
@@ -79,14 +79,14 @@ Other agents:
 Agents run without permission prompts. The job gate and the one-branch-per-agent
 layout are what keep them in bounds.
 
-`research/ri.local.conf` is gitignored and holds settings for one cluster: the
+`interns/ri.local.conf` is gitignored and holds settings for one cluster: the
 host partition, and optionally `SCRATCH` or any sbatch input variable such as
 `SBATCH_ACCOUNT`.
 
 ## Layout
 
 ```
-research/
+interns/
   README.md      goal, conventions, baselines, resources
   AGENTS.md      rules the agents follow
   ri.conf        configuration

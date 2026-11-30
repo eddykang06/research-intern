@@ -5,5 +5,5 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: shellcheck install tests/smoke.sh research/bin/*
+      - run: shellcheck install tests/smoke.sh interns/bin/*
       - run: tests/smoke.sh

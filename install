@@ -1,27 +1,27 @@
 #!/usr/bin/env bash
 # install [project-repo]
-# Adds research/ to a project's git repo (default: the current directory), with
-# NAME and BASE in research/ri.conf set from the repo. Rerun to update:
-# research/bin/ is replaced, every other existing file is kept.
+# Adds interns/ to a project's git repo (default: the current directory), with
+# NAME and BASE in interns/ri.conf set from the repo. Rerun to update:
+# interns/bin/ is replaced, every other existing file is kept.
 set -euo pipefail
 
-SRC=$(cd "$(dirname "$0")/research" && pwd)
+SRC=$(cd "$(dirname "$0")/interns" && pwd)
 DST=$(git -C "${1:-.}" rev-parse --show-toplevel)
-NEW=$([[ -f $DST/research/ri.conf ]] || echo 1)
+NEW=$([[ -f $DST/interns/ri.conf ]] || echo 1)
 
-mkdir -p "$DST/research"
-rm -rf "$DST/research/bin"
-cp -R "$SRC/bin" "$DST/research/bin"
-cp -Rn "$SRC/." "$DST/research/"
+mkdir -p "$DST/interns"
+rm -rf "$DST/interns/bin"
+cp -R "$SRC/bin" "$DST/interns/bin"
+cp -Rn "$SRC/." "$DST/interns/"
 if [[ -n $NEW ]]; then
   name=$(basename "$DST" | tr '[:upper:]' '[:lower:]' | tr -cs 'a-z0-9\n' - | sed 's/^-*//; s/-*$//')
   base=$(git -C "$DST" rev-parse --abbrev-ref HEAD)
-  sed -i.bak -e "s|^NAME=.*|NAME=$name|" -e "s|^BASE=.*|BASE=$base|" "$DST/research/ri.conf"
-  rm "$DST/research/ri.conf.bak"
+  sed -i.bak -e "s|^NAME=.*|NAME=$name|" -e "s|^BASE=.*|BASE=$base|" "$DST/interns/ri.conf"
+  rm "$DST/interns/ri.conf.bak"
 fi
-for l in .wt/ paper/ .obsidian/ research/ri.local.conf; do
+for l in .wt/ paper/ .obsidian/ interns/ri.local.conf; do
   grep -qxF "$l" "$DST/.gitignore" 2>/dev/null || echo "$l" >> "$DST/.gitignore"
 done
 
-echo "Installed research/ in $DST. Commit and push it, then on the cluster run
-research/bin/host from a clone of the project."
+echo "Installed interns/ in $DST. Commit and push it, then on the cluster run
+interns/bin/host from a clone of the project."

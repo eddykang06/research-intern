@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# DESC="<what the job is for>" research/bin/submit <script.sbatch> [sbatch args...]
+# DESC="<what the job is for>" interns/bin/submit <script.sbatch> [sbatch args...]
 #
 # The only sanctioned path from an agent to the Slurm queue. Run it from a
-# direction's worktree. It refuses a job outside the limits in research/ri.conf,
+# direction's worktree. It refuses a job outside the limits in interns/ri.conf,
 # then submits it named after the direction. Agents run
 # without permission prompts, so these limits are the gate.
 set -euo pipefail
@@ -11,7 +11,7 @@ set -euo pipefail
 S=$(here_direction)
 SCRIPT="${1:-}"; shift || true
 [[ -n $S ]] || die "run submit from a direction's worktree (branch $BRANCH_PREFIX<direction>)"
-[[ -f $SCRIPT ]] || die "usage: DESC=\"<what the job is for>\" research/bin/submit <script.sbatch> [sbatch args...]"
+[[ -f $SCRIPT ]] || die "usage: DESC=\"<what the job is for>\" interns/bin/submit <script.sbatch> [sbatch args...]"
 command -v sbatch >/dev/null || die "sbatch not found; submit from a Slurm cluster"
 
 refuse() { echo "REFUSING: $*" >&2; exit 1; }
@@ -33,7 +33,7 @@ hdr() {  # hdr <long option>: its last value in the header
 }
 TIME=$(hdr time); MEM=$(hdr mem); GRES=$(hdr gres); NODES=$(hdr nodes)
 
-[[ -n ${DESC:-} ]] || refuse "no DESC; run as DESC=\"<a few words>\" research/bin/submit ..."
+[[ -n ${DESC:-} ]] || refuse "no DESC; run as DESC=\"<a few words>\" interns/bin/submit ..."
 TAG="$NAME-$S--$(date -u +%m%d-%H%M)--$(tr -cs 'A-Za-z0-9' '-' <<< "$DESC" | cut -c1-60 | sed 's/^-*//; s/-*$//')"
 
 # Limits are read from the header only, so the header must carry them.
