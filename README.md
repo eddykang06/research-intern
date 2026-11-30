@@ -40,7 +40,7 @@ repo (log in to those once per cluster, e.g. `hf auth login`).
 
 To start a direction, copy `research/directions/_example.md` to
 `research/directions/<slug>.md`, write the brief, set `status: active` and
-push. An agent picks it up within five minutes. Set `status: paused` to stop
+push. An agent picks it up within a minute. Set `status: paused` to stop
 it. Edits to a brief or to `research/README.md` reach the agent as a diff at
 its next turn.
 

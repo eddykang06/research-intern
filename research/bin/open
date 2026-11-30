@@ -12,7 +12,7 @@ S="${1:-}"
 BRANCH="$BRANCH_PREFIX$S"
 cd "$MAIN"
 
-git fetch -q origin
+timeout 60 git fetch -q origin
 git cat-file -e "origin/$BASE:research/directions/$S.md" 2>/dev/null \
   || die "no brief research/directions/$S.md on origin/$BASE"
 if git show-ref -q "refs/heads/$BRANCH" "refs/remotes/origin/$BRANCH"; then

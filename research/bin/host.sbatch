@@ -3,7 +3,7 @@
 # name, partition, time and resources from the config.
 #
 # It keeps the lead agent in tmux session $NAME-lead, in the main checkout.
-# Every 5 minutes it fast-forwards the main checkout to origin/$BASE, then for
+# Every 30 seconds it fast-forwards the main checkout to origin/$BASE, then for
 # each brief research/directions/<slug>.md with `status: active` meant for this
 # cluster, makes sure tmux session $NAME-<slug> runs the agent in .wt/<slug>
 # (opening the direction first if needed), and retypes $PROMPT if the agent's
@@ -14,7 +14,7 @@
 set -uo pipefail
 unset TMUX
 . research/bin/lib.sh
-CYCLE=5   # minutes
+CYCLE=30   # seconds
 : "${CLUSTER:=$(scontrol show config | awk '$1 == "ClusterName" {print $3}')}"
 
 others=$(squeue -h -u "$USER" -n "$NAME-host" -t RUNNING -o %i | grep -vx "$SLURM_JOB_ID" || true)
@@ -50,14 +50,14 @@ nudge() {
   now=$(tmux capture-pane -p -t "=$NAME-$s:agent" | cksum | tr ' ' _)
   [[ -f $f ]] && read -r old n < "$f"
   if [[ $now == "$old" ]]; then n=$(( n + CYCLE )); else n=0; fi
-  if (( n >= NUDGE_MIN )); then "$RI_BIN/tell" "$s" "$PROMPT" >/dev/null; n=0; echo "$(date -u +%FT%TZ) nudged $s"; fi
+  if (( n >= NUDGE_MIN * 60 )); then "$RI_BIN/tell" "$s" "$PROMPT" >/dev/null; n=0; echo "$(date -u +%FT%TZ) nudged $s"; fi
   echo "$now $n" > "$f"
 }
 
 while true; do
   tmux has-session -t "=$NAME-lead" 2>/dev/null \
     || launch lead "$MAIN" "You are the lead agent. Read research/AGENTS.md and follow it."
-  git fetch -q origin
+  timeout 60 git fetch -q origin   # a hung fetch must not stall the loop
   git merge -q --ff-only "origin/$BASE" 2>/dev/null
   for f in $(git ls-tree --name-only "origin/$BASE" research/directions/); do
     s=$(basename "$f" .md)
@@ -67,5 +67,5 @@ while true; do
     if [[ $(field "$s" status) == active ]]; then start "$s" && nudge "$s"
     elif tmux kill-session -t "=$NAME-$s" 2>/dev/null; then echo "$(date -u +%FT%TZ) stopped $NAME-$s"; fi
   done
-  sleep $(( CYCLE * 60 )) & wait $!
+  sleep "$CYCLE" & wait $!
 done
