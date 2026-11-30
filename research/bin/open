@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
-# open <slug>
-# Opens a direction: branch <BRANCH_PREFIX><slug> off origin/$BASE, its worktree
-# .wt/<slug>, its experiment note and runs file, pushed to origin. The host runs
-# this for each new active brief; the existing remote branch acts as the lock,
+# open <direction>
+# Opens a direction: branch <BRANCH_PREFIX><direction> off origin/$BASE, its
+# worktree .wt/<direction>, its experiment note and runs file, pushed to origin.
+# The host runs this for each new active brief; the existing remote branch acts as the lock,
 # so two clusters never open the same direction.
 set -euo pipefail
 . "$(dirname "$0")/lib.sh"
 
 S="${1:-}"
-[[ $S =~ ^[a-z0-9][a-z0-9-]*$ ]] || die "usage: open <slug>  (lowercase letters, digits, hyphens)"
+[[ $S =~ ^[a-z0-9][a-z0-9-]*$ ]] || die "usage: open <direction>  (lowercase letters, digits, hyphens)"
 BRANCH="$BRANCH_PREFIX$S"
 cd "$MAIN"
 
@@ -22,7 +22,7 @@ fi
 git worktree add -q -b "$BRANCH" "$WT/$S" "origin/$BASE"
 cd "$WT/$S"
 mkdir -p "research/experiments/$S" research/runs
-sed "s|SLUG|$S|g" research/templates/experiment.md \
+sed "s|DIRECTION|$S|g" research/templates/experiment.md \
   > "research/experiments/$S/README.md"
 : > "research/runs/$S.jsonl"
 [[ -z $SCRATCH ]] || mkdir -p "$SCRATCH/$S"

@@ -31,7 +31,7 @@ grep -qx 'NAME=my-project-v2' research/ri.conf || fail "install did not set a cl
 grep -qx '.wt/' .gitignore || fail "install did not update .gitignore"
 "$SRC/install" > /dev/null || fail "reinstall failed"
 brief() { sed "s/status: paused/status: $2/" research/directions/_example.md > "research/directions/$1.md"; }
-brief demo active; brief two 'active  '; brief 'Not a slug' active
+brief demo active; brief two 'active  '; brief 'Not a name' active
 git add -A && git commit -q -m setup && git push -q origin main
 
 echo | research/bin/host > /dev/null
@@ -50,7 +50,7 @@ up() { tmux -L my-project-v2 has-session -t "=$1" 2>/dev/null; }
 cycle "started two"
 for s in lead demo two; do up $s || fail "host did not start $s"; done
 grep -q afterany:7 "$T/sbatch.log" || fail "host did not queue a successor"
-grep -q usage "$T/host.log" && fail "host tried to open a brief whose name is not a slug"
+grep -q usage "$T/host.log" && fail "host tried to open a brief with an invalid name"
 brief demo paused; git rm -q research/directions/two.md
 git commit -qam "pause demo, delete two" && git push -q origin main
 tmux -L my-project-v2 send-keys -t =lead: C-c

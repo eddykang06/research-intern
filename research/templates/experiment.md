@@ -3,13 +3,13 @@ status: running
 result:
 ---
 
-# SLUG
+# DIRECTION
 
 **Claim.** One falsifiable sentence.
 
 **Kill criterion.** Fixed before the first run.
 
-**Results.** One table against the baseline, from `runs/SLUG.jsonl`.
+**Results.** One table against the baseline, from `runs/DIRECTION.jsonl`.
 
 **Next.** One concrete action.
 

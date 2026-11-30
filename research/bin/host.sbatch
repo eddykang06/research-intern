@@ -5,8 +5,8 @@
 # On the project's tmux server it keeps the lead agent in session `lead`, in the
 # main checkout, and relaunches any agent that has exited to its shell.
 # Every 30 seconds it fast-forwards the main checkout to origin/$BASE, then for
-# each brief research/directions/<slug>.md with `status: active` meant for this
-# cluster, makes sure session <slug> runs the agent in .wt/<slug>
+# each brief research/directions/<direction>.md with `status: active` meant for
+# this cluster, makes sure session <direction> runs the agent in .wt/<direction>
 # (opening the direction first if needed), and retypes $PROMPT if the agent's
 # screen has not changed for NUDGE_MIN minutes. Any other agent is stopped:
 # its brief was paused, deleted, renamed or moved to another cluster.
@@ -24,23 +24,23 @@ others=$(squeue -h -u "$USER" -n "$NAME-host" -t RUNNING -o %i | grep -vx "$SLUR
 mkdir -p "$(dirname "$HOSTFILE")" && hostname > "$HOSTFILE"
 [[ -n $(squeue -h -u "$USER" -n "$NAME-host" -t PENDING -o %i) ]] || host_job "$SLURM_JOB_ID" >/dev/null
 
-field() {  # field <slug> <key>: a frontmatter value of the brief on origin/$BASE
+field() {  # field <direction> <key>: a frontmatter value of its brief on origin/$BASE
   git show "origin/$BASE:research/directions/$1.md" 2>/dev/null \
     | sed -n "s/^$2:[[:space:]]*//p" | head -n1 | tr -d '\r"'"'" | sed 's/[[:space:]]*$//'
 }
 
 log() { echo "$(date -u +%FT%TZ) $*"; }
 
-launch() {  # launch <slug> <dir> <prompt>: run the agent in tmux session <slug>
+launch() {  # launch <direction> <dir> <prompt>: run its agent in tmux session <direction>
   local env p
-  env="export RI_SLUG=$1 RI_MAIN=$(printf %q "$MAIN") RI_SCRATCH=$(printf %q "${SCRATCH:+$SCRATCH/$1}")"
+  env="export RI_DIRECTION=$1 RI_MAIN=$(printf %q "$MAIN") RI_SCRATCH=$(printf %q "${SCRATCH:+$SCRATCH/$1}")"
   p=$(printf %q "$3")
   tmux new-session -d -s "$1" -c "$2"
   tmux send-keys -t "=$1:" "$env; $AGENT_RESUME $p || $AGENT_START $p" C-m
   log "started $1"
 }
 
-alive() {  # alive <slug>: its agent is running; a session left at a bare shell is removed
+alive() {  # alive <direction>: its agent runs; a session left at a bare shell is removed
   local cmd; cmd=$(tmux list-panes -t "=$1:" -F '#{pane_current_command}' 2>/dev/null) || return 1
   [[ $cmd != "$(basename "$(tmux show -gv default-shell)")" ]] && return
   tmux kill-session -t "=$1"; log "$1 had exited"; return 1

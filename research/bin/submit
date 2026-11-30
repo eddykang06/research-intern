@@ -8,9 +8,9 @@
 set -euo pipefail
 . "$(dirname "$0")/lib.sh"
 
-S=$(here_slug)
+S=$(here_direction)
 SCRIPT="${1:-}"; shift || true
-[[ -n $S ]] || die "run submit from a direction's worktree (branch $BRANCH_PREFIX<slug>)"
+[[ -n $S ]] || die "run submit from a direction's worktree (branch $BRANCH_PREFIX<direction>)"
 [[ -f $SCRIPT ]] || die "usage: DESC=\"<what the job is for>\" research/bin/submit <script.sbatch> [sbatch args...]"
 command -v sbatch >/dev/null || die "sbatch not found; submit from a Slurm cluster"
 

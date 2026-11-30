@@ -10,7 +10,7 @@
 set -uo pipefail
 . "$(dirname "$0")/lib.sh"
 
-S=$(here_slug); [[ -n $S ]] || exit 0
+S=$(here_direction); [[ -n $S ]] || exit 0
 B="origin/$BASE"
 FILES=(research/AGENTS.md research/README.md "research/directions/$S.md")
 SEEN=$(git rev-parse --git-path ri-news-seen)

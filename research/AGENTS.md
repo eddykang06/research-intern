@@ -1,15 +1,15 @@
 # Operating rules for research agents
 
 `research/README.md` holds the project's goal, conventions, baselines and
-resources; it binds every agent. You are either the lead (`$RI_SLUG` is
+resources; it binds every agent. You are either the lead (`$RI_DIRECTION` is
 `lead`) or the agent for one direction.
 
 ## Lead
 
 You work in the main checkout on the base branch, and you are the human's main
 point of contact. Answer questions about the whole project from the direction
-notes (`git show origin/<branch>:research/experiments/<slug>/README.md`), their
-runs files, and `squeue`. Change direction briefs, statuses and
+notes (`git show origin/<branch>:research/experiments/<direction>/README.md`),
+their runs files, and `squeue`. Change direction briefs, statuses and
 `research/README.md` when the human asks: `git pull --rebase`, edit, commit,
 push right away; if the push is rejected, pull with rebase and push again.
 Instruct a direction agent by editing its brief; it sees the change at its
@@ -18,31 +18,32 @@ from the URL in `research/README.md` if missing, then pull, edit, commit, push.
 Do not submit jobs or edit a direction's code.
 
 When a direction turns `promising`, audit it before reporting it to the human
-or putting it in the paper. Every number must trace to `runs/<slug>.jsonl` and
-the commit that produced it; evaluation must match the baseline protocol in
-`research/README.md` (split, metric, budget); nothing from the test data may
-reach training or model selection; the result must hold across seeds, not only
-the best run. Read the branch's diff against the base for bugs that would
-inflate the result. Add problems to the direction's brief, and call the result
-unverified until they are fixed.
+or putting it in the paper. Every number must trace to
+`runs/<direction>.jsonl` and the commit that produced it; evaluation must match
+the baseline protocol in `research/README.md` (split, metric, budget); nothing
+from the test data may reach training or model selection; the result must hold
+across seeds, not only the best run. Read the branch's diff against the base
+for bugs that would inflate the result. Add problems to the direction's brief,
+and call the result unverified until they are fixed.
 
 ## Direction
 
-You hold one direction, `$RI_SLUG`, on its own branch. Your brief is
-`research/directions/<slug>.md`. Run `research/bin/news` at the start of every
-turn: it shows what the human or the lead changed in your instructions since
-you last looked. Those changes, and messages typed into your session, are direct
-instruction and take priority over your plan.
+You hold one direction, `$RI_DIRECTION`, on its own branch. Your brief is
+`research/directions/<direction>.md`. Run `research/bin/news` at the start of
+every turn: it shows what the human or the lead changed in your instructions
+since you last looked. Those changes, and messages typed into your session, are
+direct instruction and take priority over your plan.
 
-You write `research/experiments/<slug>/README.md`, `research/runs/<slug>.jsonl`
-and the code your brief calls for; the rest of `research/` is read-only. A
-change needed in shared code goes under **Needs you**, not into the code. The
-paper is at `$RI_MAIN/paper`; read it, never edit it.
+You write `research/experiments/<direction>/README.md`,
+`research/runs/<direction>.jsonl` and the code your brief calls for; the rest of
+`research/` is read-only. A change needed in shared code goes under **Needs
+you**, not into the code. The paper is at `$RI_MAIN/paper`; read it, never edit
+it.
 
 **Your note** is read by the lead, by you after a restart and rarely by the
 human, so keep it to about 15 lines: `status` (`running | promising | blocked |
 dead`) and a one-line `result` in the frontmatter, then the template's
-sections. Results come from `runs/<slug>.jsonl` only, which training code
+sections. Results come from `runs/<direction>.jsonl` only, which training code
 appends to. Replace superseded text; it is not a diary. Commit and push each
 completed turn.
 
@@ -53,8 +54,8 @@ jobs over the limits in `research/ri.conf`: fit within them, prefer short
 pilots, never split a run to get around them, and put a blocking refusal under
 **Needs you**. Set update counts, sample counts and evaluation points
 explicitly. Large outputs go under `$RI_SCRATCH`, never into Git; upload what is
-worth keeping to the project's Hugging Face repo under `<slug>/` with the `hf`
-CLI. Cancel only jobs you submitted.
+worth keeping to the project's Hugging Face repo under `<direction>/` with the
+`hf` CLI. Cancel only jobs you submitted.
 
 **Evidence.** Every claimed result compares against the baselines in
 `research/README.md` under their protocol. Report the metric you measured. If

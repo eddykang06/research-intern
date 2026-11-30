@@ -13,13 +13,13 @@ set +a
 : "${CLUSTER:=}" "${SCRATCH:=}"
 : "${HOST_PARTITION:=}" "${HOST_TIME:=}" "${HOST_CPUS:=2}" "${HOST_MEM:=8G}"
 
-WT="$MAIN/.wt"                      # one worktree per direction: .wt/<slug>
+WT="$MAIN/.wt"                      # one worktree per direction: .wt/<direction>
 HOSTFILE="$HOME/.ri/$NAME.host"     # node running this project's host job
 
 die() { echo "$*" >&2; exit 1; }
 
 # Each project's agents live on their own tmux server, named $NAME, in one
-# session per direction (<slug>) plus `lead`.
+# session per direction (<direction>) plus `lead`.
 tmux() { command tmux -L "$NAME" "$@"; }
 
 # Queue a host job (host.sbatch) that starts once the given jobs (a:b:...) end.
@@ -39,8 +39,8 @@ minutes() {
   else echo $(( 10#$a )); fi
 }
 
-# Slug of the direction whose worktree holds the current directory, if any.
-here_slug() {
+# The direction whose worktree holds the current directory, if any.
+here_direction() {
   local b; b=$(git rev-parse --abbrev-ref HEAD 2>/dev/null) || return 0
   [[ $b == "$BRANCH_PREFIX"* ]] && echo "${b#"$BRANCH_PREFIX"}"
   return 0
