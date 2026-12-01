@@ -9,7 +9,7 @@ SRC=$(cd "$(dirname "$0")/.." && pwd)
 T=$(mktemp -d)
 unset TMUX   # else tmux ignores TMUX_TMPDIR and uses the caller's server
 export HOME=$T PATH="$T/fake:$PATH" TMUX_TMPDIR=$T
-trap 'tmux -L my-project-v2 kill-server 2>/dev/null; rm -rf "$T"' EXIT
+trap 'tmux -L my-project-v2 kill-server 2>/dev/null || :; rm -rf "$T"' EXIT
 fail() { echo "FAIL: $*" >&2; exit 1; }
 
 mkdir "$T/fake"
@@ -36,6 +36,7 @@ git add -A && git commit -q -m setup && git push -q origin main
 
 echo | interns/bin/host > /dev/null
 grep -qx 'HOST_PARTITION=long' interns/ri.local.conf || fail "host did not pick the longest partition"
+git show origin/main:interns/ri.conf | grep -qx 'LEAD_CLUSTER=test' || fail "host did not claim the lead for its cluster"
 
 # Host cycles with a dummy agent: the lead and active briefs start and a
 # successor is queued; pausing or deleting a brief stops its agent; an agent
@@ -67,6 +68,9 @@ if up demo || up two; then fail "pausing or deleting a brief did not stop its ag
 grep -q "lead had exited" "$T/host.log" || fail "host did not notice the lead exit"
 up lead || fail "host did not relaunch the lead"
 [[ $(launches 4 | tail -n1) == "resume lead" ]] || fail "the lead was not resumed after it exited"
+CLUSTER=elsewhere cycle "stopped lead"   # a second cluster runs no lead
+up lead && fail "a cluster other than LEAD_CLUSTER kept the lead"
+[[ $(launches 4 | wc -l) == 4 ]] || fail "a cluster other than LEAD_CLUSTER launched an agent"
 
 cd .wt/demo
 [[ -f interns/experiments/demo/README.md ]] || fail "open did not create the report"

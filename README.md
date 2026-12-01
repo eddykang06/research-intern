@@ -48,7 +48,9 @@ its next turn.
 To talk to the agents, run `interns/bin/attach` on the cluster. It opens the
 lead. `Ctrl-b s` switches to any other agent and `Ctrl-b d` detaches. An agent
 that exits is restarted. Add `cluster: <name>` to a brief to run it on one
-cluster only.
+cluster only. A project has a single lead, on the cluster where you first ran
+`interns/bin/host` (`LEAD_CLUSTER` in `interns/ri.conf`; edit and push it to
+move the lead). It coordinates the directions on every cluster through git.
 
 To update, rerun `install` and push, then run `git pull && interns/bin/host`
 on the cluster. That replaces the host job, and the agents resume where they left off.
@@ -69,6 +71,7 @@ Obsidian Git plugin pulls and pushes for you on a timer.
 | `MAX_MINUTES`, `MAX_MEM_GB`, `MAX_GPUS` | 720, 64, 1 | limits per job |
 | `MAX_JOBS` | 2 | queued or running jobs per direction |
 | `NUDGE_MIN` | 30 | idle minutes before an agent is prompted again |
+| `LEAD_CLUSTER` | set by the first `interns/bin/host` | the one cluster that runs the lead |
 
 Other agents:
 
