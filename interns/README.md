@@ -15,8 +15,8 @@ TODO: what the project is trying to show, in a paragraph.
 
 ## Baselines
 
-Every result is compared against these, under this protocol, at matched
-compute. Anything else is not a result.
+Optional; delete this section if you don't need it. If filled in, every result
+is compared against these, under this protocol, at matched compute.
 
 | name | what it is | command |
 |---|---|---|

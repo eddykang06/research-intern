@@ -32,8 +32,8 @@ interns/bin/host
 
 The first run asks which partition the host job should use and remembers it.
 
-Fill in `interns/README.md` with overarching goals, conventions, baselines, and any
-resources the agents should reference, such as an Overleaf project or a Hugging Face
+Fill in `interns/README.md` with overarching goals, conventions, baselines (optional),
+and any resources the agents should reference, such as an Overleaf project or a Hugging Face
 repo (log in to these once per cluster, e.g. `hf auth login`).
 
 ## Usage
@@ -88,7 +88,7 @@ host partition, and optionally `SCRATCH` or any sbatch input variable such as
 
 ```
 interns/
-  README.md      goal, conventions, baselines, resources
+  README.md      goal, conventions, optional baselines, resources
   AGENTS.md      rules the agents follow
   ri.conf        configuration
   directions/    your briefs
