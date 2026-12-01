@@ -31,13 +31,16 @@ field() {  # field <direction> <key>: a frontmatter value of its brief on origin
 
 log() { echo "$(date -u +%FT%TZ) $*"; }
 
-launch() {  # launch <direction> <dir> <prompt>: run its agent in tmux session <direction>
-  local env p
+# launch <direction> <dir> <prompt> <START|RESUME>: run its agent in tmux session
+# <direction>. Only a new agent starts fresh; any other resumes its conversation
+# and, if it cannot, stays down (logged each cycle) rather than lose it.
+launch() {
+  local env p cmd="AGENT_$4"
   env="export RI_DIRECTION=$1 RI_MAIN=$(printf %q "$MAIN") RI_SCRATCH=$(printf %q "${SCRATCH:+$SCRATCH/$1}")"
   p=$(printf %q "$3")
-  tmux new-session -d -s "$1" -c "$2"
-  tmux send-keys -t "=$1:" "$env; $AGENT_RESUME $p || $AGENT_START $p" C-m
-  log "started $1"
+  tmux new-session -d -s "$1" -c "$2" || return
+  tmux send-keys -t "=$1:" "$env; ${!cmd} $p" C-m
+  log "started $1 (${4,,})"
 }
 
 alive() {  # alive <direction>: its agent runs; a session left at a bare shell is removed
@@ -47,13 +50,14 @@ alive() {  # alive <direction>: its agent runs; a session left at a bare shell i
 }
 
 start() {
-  local s=$1 wt="$WT/$1"
+  local s=$1 wt="$WT/$1" how=RESUME
   alive "$s" && return
-  [[ -d $wt ]] || "$RI_BIN/open" "$s" || return
+  [[ -d $wt ]] || { "$RI_BIN/open" "$s" || return; how=START; }
   git -C "$wt" merge -q --no-edit "origin/$BASE" || git -C "$wt" merge --abort
-  launch "$s" "$wt" "$PROMPT"
+  launch "$s" "$wt" "$PROMPT" "$how"
 }
 
+LEAD=$(git rev-parse --path-format=absolute --git-path ri-lead-started)
 declare -A screen idle   # per agent: last screen checksum, seconds unchanged
 nudge() {
   local s=$1 now
@@ -65,7 +69,10 @@ nudge() {
 }
 
 while true; do
-  alive lead || launch lead "$MAIN" "You are the lead agent. Read interns/AGENTS.md and follow it."
+  if ! alive lead; then   # the lead starts fresh once, so it never takes over a human's conversation here
+    how=RESUME; [[ -f $LEAD ]] || { how=START; touch "$LEAD"; }
+    launch lead "$MAIN" "You are the lead agent. Read interns/AGENTS.md and follow it." "$how"
+  fi
   timeout 60 git fetch -q origin   # a hung fetch must not stall the loop
   git merge -q --ff-only "origin/$BASE" 2>/dev/null
   active=" lead "

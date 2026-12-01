@@ -39,18 +39,26 @@ grep -qx 'HOST_PARTITION=long' interns/ri.local.conf || fail "host did not pick 
 
 # Host cycles with a dummy agent: the lead and active briefs start and a
 # successor is queued; pausing or deleting a brief stops its agent; an agent
-# that exits is relaunched.
-printf 'AGENT_START="sleep 600 #"\nAGENT_RESUME=false\n' >> interns/ri.local.conf
+# that exits is resumed, never started fresh. agents.log records each launch.
+for a in START RESUME; do
+  # shellcheck disable=SC2016  # expands in the agent's shell, not here
+  printf 'AGENT_%s="echo %s \\$RI_DIRECTION >> %s/agents.log; sleep 600 #"\n' $a ${a,,} "$T"
+done >> interns/ri.local.conf
 cycle() {
   SLURM_JOB_ID=7 interns/bin/host.sbatch > "$T/host.log" 2>&1 & local pid=$!
   for _ in $(seq 50); do grep -q "$1" "$T/host.log" && break; sleep 0.2; done
   kill "$pid"
 }
 up() { tmux -L my-project-v2 has-session -t "=$1" 2>/dev/null; }
+launches() {  # launches <n>: agents.log once it has n lines
+  for _ in $(seq 50); do (( $(cat "$T/agents.log" 2>/dev/null | wc -l) >= $1 )) && break; sleep 0.2; done
+  cat "$T/agents.log"
+}
 cycle "started two"
 for s in lead demo two; do up $s || fail "host did not start $s"; done
 grep -q afterany:7 "$T/sbatch.log" || fail "host did not queue a successor"
 grep -q usage "$T/host.log" && fail "host tried to open a brief with an invalid name"
+[[ $(launches 3 | sort) == $'start demo\nstart lead\nstart two' ]] || fail "first launches were not fresh starts"
 brief demo paused; git rm -q interns/directions/two.md
 git commit -qam "pause demo, delete two" && git push -q origin main
 tmux -L my-project-v2 send-keys -t =lead: C-c
@@ -58,6 +66,7 @@ cycle "stopped two"
 if up demo || up two; then fail "pausing or deleting a brief did not stop its agent"; fi
 grep -q "lead had exited" "$T/host.log" || fail "host did not notice the lead exit"
 up lead || fail "host did not relaunch the lead"
+[[ $(launches 4 | tail -n1) == "resume lead" ]] || fail "the lead was not resumed after it exited"
 
 cd .wt/demo
 [[ -f interns/experiments/demo/README.md ]] || fail "open did not create the report"
