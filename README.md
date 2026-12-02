@@ -1,17 +1,15 @@
-<div align="center">
+<h1 align="center">research-interns</h1>
 
-<h1>research-interns</h1>
+<p align="center">Run your research directions as coding agents on a Slurm cluster.</p>
 
-Run your research directions as coding agents on a Slurm cluster.
+<p align="center">
+  <a href="https://github.com/eddykang06/research-interns/actions/workflows/ci.yml"><img src="https://github.com/eddykang06/research-interns/actions/workflows/ci.yml/badge.svg" alt="ci"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="license: MIT"></a>
+</p>
 
-[![ci](https://github.com/eddykang06/research-interns/actions/workflows/ci.yml/badge.svg)](https://github.com/eddykang06/research-interns/actions/workflows/ci.yml)
-[![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-
-<br>
-
-<img src="docs/demo.webp" width="100%" alt="Demo: a brief is written in a markdown editor and pushed. On the cluster, interns/bin/host starts the host job. The direction agent writes its first experiment and submits it. The lead suggests two fixes to the brief and makes them, then reports how the direction turned out and checks the result against the run log and the code.">
-
-</div>
+<p align="center">
+  <img src="docs/demo.webp" width="100%" alt="Demo: a brief is written in a markdown editor and pushed. On the cluster, interns/bin/host starts the host job. The direction agent writes its first experiment and submits it. The lead suggests two fixes to the brief and makes them, then reports how the direction turned out and checks the result against the run log and the code.">
+</p>
 
 For each research direction, you write a short markdown file, a **brief**. Each
 brief gets its own agent, in its own git worktree and branch, so agents never
