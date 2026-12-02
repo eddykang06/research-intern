@@ -21,13 +21,13 @@ it reads their notes and steers them by editing their briefs.
   </picture>
 </p>
 
-It works with any terminal agent (Claude Code, Codex, Gemini CLI, ...) and
-needs only bash, tmux, git and Slurm. It adds one folder, `interns/`, to your
-project; the project itself is unchanged.
+The setup works with any terminal agent (Claude Code, Codex, Gemini CLI, ...) and
+needs only bash, tmux, git and Slurm. It adds a single folder, `interns/`, to your
+project repo, while keeping the project itself unchanged.
 
 ## Setup
 
-In your project's repo:
+In your project repo:
 
 ```bash
 git clone --depth 1 https://github.com/eddykang06/research-interns ~/research-interns
@@ -35,15 +35,14 @@ git clone --depth 1 https://github.com/eddykang06/research-interns ~/research-in
 git add interns .gitignore && git commit -m "Add research-interns" && git push
 ```
 
-Fill in `interns/README.md`, the project notebook every agent follows: the
-goal, conventions, baselines (optional), and resources such as an Overleaf
-project or a Hugging Face repo, then commit and push it. Log in to those
-services once per cluster (for example `hf auth login`).
+Fill in `interns/README.md`. This is the project notebook every agent follows: the
+goal, conventions, and resources (e.g. Overleaf
+project, Hugging Face repo), then commit and push it. Log in to associated resources
+services once per cluster (e.g. `hf auth login`).
 
 Then, on the cluster, in an up-to-date clone of the project, run your agent
 once (for example `claude`) and accept its first-run prompts, such as trusting
-the folder; the agents run in this folder and its subfolders, and would stall
-on them. Then start the host job:
+the folder. Then start the host job:
 
 ```bash
 interns/bin/host
@@ -55,24 +54,24 @@ first run for the project also makes this cluster the one that runs the lead.
 ## Usage
 
 **Start a direction.** Copy `interns/directions/_example.md` to
-`interns/directions/<direction>.md` (lowercase letters, digits and hyphens),
-describe the question and the first experiment, set `status: active` and push.
-Its agent starts within a minute. Set `status: paused` and push to stop it.
+`interns/directions/<direction>.md`,
+describe the question and the first experiment. Set `status: active` and push.
+An agent will pick up this direction within 60 seconds. To stop it, set `status: paused`.
 
-**Steer.** Edit a brief or `interns/README.md` and push. The agent gets the
+**Steer.** Edit one of the direction briefs or `interns/README.md` and push. The agent will receive the
 change as a diff at its next turn.
 
 **Talk to the agents.** On the cluster, run `interns/bin/attach` in the
-project's clone. It opens the lead; `Ctrl-b s` switches to any other agent and
+project's clone to talk to the lead agent. `Ctrl-b s` switches to any other agent and
 `Ctrl-b d` detaches. An agent that exits is restarted and resumes its
 conversation.
 
 **Several clusters.** Add `cluster: <name>` to a brief to run it on one cluster
-only, and start a host job on each cluster. A project has a single lead, on the
-cluster in `LEAD_CLUSTER` (`interns/ri.conf`); edit and push it to move the
+only, and start a host job on each cluster. Each project has a single lead, on the
+cluster specified in `LEAD_CLUSTER` (`interns/ri.conf`). Edit and push it to move the
 lead. The lead follows directions on every cluster through git. To move a
-direction, change its `cluster:` and push; the new cluster checks out its
-branch, and a fresh agent picks up from its note.
+direction, change its `cluster:` and push. The new cluster checks out its
+branch, and a fresh agent picks up exactly from its note.
 
 **Update.** Pull `~/research-interns`, rerun `~/research-interns/install` in
 your project, then commit and push. This replaces the toolkit's files
