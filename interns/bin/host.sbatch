@@ -11,6 +11,8 @@
 # (opening the direction first if needed), and retypes $PROMPT if the agent's
 # screen has not changed for NUDGE_MIN minutes. Any other agent is stopped:
 # its brief was paused, deleted, renamed or moved to another cluster.
+# When interns/bin/ or the config changes (an update pulled from origin), it
+# reloads itself in place: the agents keep running.
 # On start it queues its own successor, which runs once this job ends for any
 # reason (time limit, node failure, cancellation); agents resume with
 # $AGENT_RESUME. `scancel -n $NAME-host` stops both.
@@ -19,10 +21,12 @@ unset TMUX
 . interns/bin/lib.sh
 CYCLE=30   # seconds
 
-others=$(squeue -h -u "$USER" -n "$NAME-host" -t RUNNING -o %i | grep -vx "$SLURM_JOB_ID" || true)
-[[ -z $others ]] || die "another $NAME-host is already running: $others"
-mkdir -p "$(dirname "$HOSTFILE")" && hostname > "$HOSTFILE"
-[[ -n $(squeue -h -u "$USER" -n "$NAME-host" -t PENDING -o %i) ]] || host_job "$SLURM_JOB_ID" >/dev/null
+if [[ -z ${RI_RELOADED:-} ]]; then   # job start; a reload keeps the job as it is
+  others=$(squeue -h -u "$USER" -n "$NAME-host" -t RUNNING -o %i | grep -vx "$SLURM_JOB_ID" || true)
+  [[ -z $others ]] || die "another $NAME-host is already running: $others"
+  mkdir -p "$(dirname "$HOSTFILE")" && hostname > "$HOSTFILE"
+  [[ -n $(squeue -h -u "$USER" -n "$NAME-host" -t PENDING -o %i) ]] || host_job "$SLURM_JOB_ID" >/dev/null
+fi
 
 field() {  # field <direction> <key>: a frontmatter value of its brief on origin/$BASE
   git show "origin/$BASE:interns/directions/$1.md" 2>/dev/null \
@@ -57,6 +61,12 @@ start() {
   launch "$s" "$wt" "$PROMPT" "$how"
 }
 
+# The code and config this loop runs; a change makes it reload (exec) itself,
+# unless the new version has a syntax error, which would end the job and its agents.
+version() { cat "$RI_BIN"/* "$MAIN"/interns/ri*.conf | cksum; }
+parses() { local f; for f in "$RI_BIN"/host.sbatch "$RI_BIN"/lib.sh "$MAIN"/interns/ri*.conf; do bash -n "$f" || return; done; }
+VERSION=$(version)
+
 STARTED=$(git rev-parse --path-format=absolute --git-path ri-lead-started)
 declare -A screen idle   # per agent: last screen checksum, seconds unchanged
 nudge() {
@@ -71,6 +81,11 @@ nudge() {
 while true; do
   timeout 60 git fetch -q origin   # a hung fetch must not stall the loop
   git merge -q --ff-only "origin/$BASE" 2>/dev/null
+  if [[ $(version) != "$VERSION" ]]; then
+    VERSION=$(version)
+    parses && { log "reloading: interns/ changed"; RI_RELOADED=1 exec bash "$RI_BIN/host.sbatch"; }
+    log "not reloading: a syntax error in interns/bin or the config"
+  fi
   active=" "
   lead=$(git show "origin/$BASE:interns/ri.conf" | sed -n 's/^LEAD_CLUSTER=//p' | tr -d '\r')
   if [[ $lead == "$CLUSTER" ]]; then   # one lead per project

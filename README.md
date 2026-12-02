@@ -52,8 +52,10 @@ cluster only. A project has a single lead, on the cluster where you first ran
 `interns/bin/host` (`LEAD_CLUSTER` in `interns/ri.conf`; edit and push it to
 move the lead). It coordinates the directions on every cluster through git.
 
-To update, rerun `install` and push, then run `git pull && interns/bin/host`
-on the cluster. That replaces the host job, and the agents resume where they left off.
+To update, rerun `install` and push. Within a minute the host job pulls the
+update and reloads itself; the agents keep running. Rerun `interns/bin/host`
+only to change the host job's partition, time or resources: that replaces the
+job, and the agents resume where they left off once the new one starts.
 The host job keeps a successor queued, so it comes back after a time limit or a
 node failure. To stop it, `scancel -n <NAME>-host`.
 

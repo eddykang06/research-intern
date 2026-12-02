@@ -58,6 +58,7 @@ launches() {  # launches <n>: agents.log once it has n lines
 cycle "started two"
 for s in lead demo two; do up $s || fail "host did not start $s"; done
 grep -q afterany:7 "$T/sbatch.log" || fail "host did not queue a successor"
+grep -q "wrap exec bash $PWD/interns/bin/host.sbatch" "$T/sbatch.log" || fail "host job does not run host.sbatch from disk"
 grep -q usage "$T/host.log" && fail "host tried to open a brief with an invalid name"
 [[ $(launches 3 | sort) == $'start demo\nstart lead\nstart two' ]] || fail "first launches were not fresh starts"
 brief demo paused; git rm -q interns/directions/two.md
@@ -68,9 +69,31 @@ if up demo || up two; then fail "pausing or deleting a brief did not stop its ag
 grep -q "lead had exited" "$T/host.log" || fail "host did not notice the lead exit"
 up lead || fail "host did not relaunch the lead"
 [[ $(launches 4 | tail -n1) == "resume lead" ]] || fail "the lead was not resumed after it exited"
+
+# An update pulled from origin reloads the running host in place: the lead keeps
+# running, and the reloaded host acts on the same update (demo active again).
+# An update with a syntax error is not loaded.
+update() {  # update <shell command>: run it in a fresh clone, commit, push
+  git clone -q "$T/origin.git" "$T/u" && (cd "$T/u" && eval "$1" && git commit -qam update && git push -q) && rm -rf "$T/u"
+}
+update 'echo "# updated" >> interns/bin/submit; sed -i "s/status: paused/status: active/" interns/directions/demo.md'
+n=$(grep -c afterany "$T/sbatch.log")
+pane() { tmux -L my-project-v2 list-panes -t "=$1:" -F '#{pane_pid}'; }
+lead=$(pane lead)
+cycle "started demo"
+[[ $(pane lead) == "$lead" ]] || fail "reload restarted the lead's process"
+grep -q "reloading" "$T/host.log" || fail "host did not reload after an update"
+[[ $(grep -c afterany "$T/sbatch.log") == $((n+1)) ]] || fail "reload queued another successor"
+[[ $(launches 5 | tail -n2) == $'resume lead\nresume demo' ]] || fail "reload relaunched an agent: $(tail -n2 "$T/agents.log")"
+update 'echo "if" >> interns/bin/host.sbatch'
+cycle "not reloading"
+grep -q "not reloading" "$T/host.log" || fail "host loaded an update with a syntax error"
+if ! up lead || ! up demo; then fail "a broken update stopped the agents"; fi
+update "sed -i '\$d' interns/bin/host.sbatch"; git pull -q
+
 CLUSTER=elsewhere cycle "stopped lead"   # a second cluster runs no lead
 up lead && fail "a cluster other than LEAD_CLUSTER kept the lead"
-[[ $(launches 4 | wc -l) == 4 ]] || fail "a cluster other than LEAD_CLUSTER launched an agent"
+[[ $(launches 5 | wc -l) == 5 ]] || fail "a cluster other than LEAD_CLUSTER launched an agent"
 
 cd .wt/demo
 [[ -f interns/experiments/demo/README.md ]] || fail "open did not create the report"

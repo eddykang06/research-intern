@@ -24,11 +24,13 @@ die() { echo "$*" >&2; exit 1; }
 # session per direction (<direction>) plus `lead`.
 tmux() { command tmux -L "$NAME" "$@"; }
 
-# Queue a host job (host.sbatch) that starts once the given jobs (a:b:...) end.
+# Queue a host job that starts once the given jobs (a:b:...) end. It runs
+# host.sbatch from disk, not a copy Slurm keeps from submission, so a successor
+# queued before an update starts on the updated version.
 host_job() {
   sbatch --parsable -J "$NAME-host" -D "$MAIN" -o "$WT/$NAME-host-%j.out" \
     -p "$HOST_PARTITION" -t "$HOST_TIME" -c "$HOST_CPUS" --mem="$HOST_MEM" \
-    ${1:+--dependency=afterany:$1} "$RI_BIN/host.sbatch"
+    ${1:+--dependency=afterany:$1} --wrap "exec bash $(printf %q "$RI_BIN/host.sbatch")"
 }
 
 # Minutes in a Slurm time string (D-HH[:MM[:SS]], HH:MM:SS, MM[:SS]); 999999

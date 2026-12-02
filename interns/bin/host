@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # host
 # Submits this project's host job (host.sbatch). If one is already queued or
-# running, the new job waits for it to end and the old one is cancelled, so the
-# same command restarts the host after you change interns/bin/. The first run on
+# running, the new job waits for it to end and the old one is cancelled, which
+# restarts the agents (they resume). Updates need no restart: the running host
+# reloads itself. Rerun this only to change the host job's resources. The first run on
 # a cluster asks which partition to use and saves it in interns/ri.local.conf.
 # The first run of the project, on any cluster, makes that cluster the one that
 # runs the lead agent: it sets LEAD_CLUSTER in interns/ri.conf and pushes it.
