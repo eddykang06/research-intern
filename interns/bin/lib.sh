@@ -43,6 +43,11 @@ minutes() {
   else echo $(( 10#$a )); fi
 }
 
+field() {  # field <direction> <key>: a frontmatter value of its brief on origin/$BASE
+  git show "origin/$BASE:interns/directions/$1.md" 2>/dev/null \
+    | sed -n "s/^$2:[[:space:]]*//p" | head -n1 | tr -d '\r"'"'" | sed 's/[[:space:]]*$//'
+}
+
 # The direction whose worktree holds the current directory, if any.
 here_direction() {
   local b; b=$(git rev-parse --abbrev-ref HEAD 2>/dev/null) || return 0

@@ -104,16 +104,26 @@ for s in lead demo; do tmux -L my-project-v2 send-keys -t "=$s:" C-c; done
 cycle "started demo"
 [[ $(launches 7 | tail -n2) == $'resume lead\nresume demo' ]] || fail "agents seen running were not resumed: $(tail -n2 "$T/agents.log")"
 
-# A brief whose branch already exists cannot be opened; the host says why.
+# A brief whose branch already exists (opened on another cluster, or before a
+# fresh clone) is not opened again unless it is pinned to this cluster; then its
+# branch is checked out and its agent starts fresh, also after .wt/ is lost.
 git push -q origin main:refs/heads/agent/taken
 brief taken active; git add -A && git commit -q -m taken && git push -q origin main
 cycle "cannot open taken"
-grep -q "cannot open taken: branch agent/taken already exists" "$T/host.log" || fail "host did not report an open failure"
+grep -q "cannot open taken: branch agent/taken already exists; to resume it here, set cluster: test" "$T/host.log" || fail "host did not report an open failure"
+sed -i 's/^cluster:$/cluster: test/' interns/directions/taken.md; git commit -qam pin && git push -q origin main
+cycle "started taken"
+[[ $(git -C .wt/taken branch --show-current) == agent/taken ]] || fail "open did not check out the existing branch"
+[[ $(launches 8 | tail -n1) == "start taken" ]] || fail "a reopened direction did not start fresh"
+tmux -L my-project-v2 kill-session -t =taken; rm -rf .wt/taken
+cycle "started taken"
+[[ $(launches 9 | wc -l) == 9 ]] && up taken || fail "a direction whose worktree was lost was not reopened"
+tmux -L my-project-v2 kill-session -t =taken
 git rm -q interns/directions/taken.md && git commit -q -m untaken && git push -q origin main
 
 CLUSTER=elsewhere cycle "stopped lead"   # a second cluster runs no lead
 up lead && fail "a cluster other than LEAD_CLUSTER kept the lead"
-[[ $(launches 7 | wc -l) == 7 ]] || fail "a cluster other than LEAD_CLUSTER launched an agent"
+[[ $(launches 9 | wc -l) == 9 ]] || fail "a cluster other than LEAD_CLUSTER launched an agent"
 
 cd .wt/demo
 [[ -f interns/experiments/demo/README.md ]] || fail "open did not create the report"

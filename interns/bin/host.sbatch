@@ -28,11 +28,6 @@ if [[ -z ${RI_RELOADED:-} ]]; then   # job start; a reload keeps the job as it i
   [[ -n $(squeue -h -u "$USER" -n "$NAME-host" -t PENDING -o %i) ]] || host_job "$SLURM_JOB_ID" >/dev/null
 fi
 
-field() {  # field <direction> <key>: a frontmatter value of its brief on origin/$BASE
-  git show "origin/$BASE:interns/directions/$1.md" 2>/dev/null \
-    | sed -n "s/^$2:[[:space:]]*//p" | head -n1 | tr -d '\r"'"'" | sed 's/[[:space:]]*$//'
-}
-
 log() { echo "$(date -u +%FT%TZ) $*"; }
 declare -A told
 tell() { [[ -n ${told[$*]:-} ]] || { told[$*]=1; log "$*"; }; }   # log once per run

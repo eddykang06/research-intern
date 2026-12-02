@@ -70,7 +70,9 @@ conversation.
 **Several clusters.** Add `cluster: <name>` to a brief to run it on one cluster
 only, and start a host job on each cluster. A project has a single lead, on the
 cluster in `LEAD_CLUSTER` (`interns/ri.conf`); edit and push it to move the
-lead. The lead follows directions on every cluster through git.
+lead. The lead follows directions on every cluster through git. To move a
+direction, change its `cluster:` and push; the new cluster checks out its
+branch, and a fresh agent picks up from its note.
 
 **Update.** Pull `~/research-interns`, rerun `~/research-interns/install` in
 your project, then commit and push. This replaces the toolkit's files
