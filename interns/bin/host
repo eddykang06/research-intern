@@ -21,6 +21,7 @@ if [[ -z $HOST_PARTITION ]]; then
   [[ -n $HOST_TIME ]] || die "no partition $HOST_PARTITION"
   printf 'HOST_PARTITION=%s\nHOST_TIME=%s\n' "$HOST_PARTITION" "$HOST_TIME" >> "$MAIN/interns/ri.local.conf"
   echo "saved to interns/ri.local.conf"
+  echo "If you have not yet, run your agent once in $MAIN and accept its first-run prompts (such as trusting the folder); agents stall on them."
 fi
 
 if [[ -z $LEAD_CLUSTER ]]; then   # the project's first host makes its cluster the lead's

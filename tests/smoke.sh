@@ -35,7 +35,7 @@ for f in interns/AGENTS.md interns/templates/experiment.md interns/README.md int
 for f in AGENTS.md templates/experiment.md; do cmp -s "interns/$f" "$SRC/interns/$f" || fail "reinstall did not replace $f"; done
 for f in README.md ri.conf; do tail -n1 "interns/$f" | grep -qx '# local edit' || fail "reinstall overwrote $f"; done
 brief() { sed "s/status: paused/status: $2/" interns/directions/_example.md > "interns/directions/$1.md"; }
-brief demo active; brief two 'active  '; brief 'Not a name' active
+brief demo active; brief two 'active  '; brief 'Not a name' active; brief typo Active
 git add -A && git commit -q -m setup && git push -q origin main
 
 echo | interns/bin/host > /dev/null
@@ -44,7 +44,8 @@ git show origin/main:interns/ri.conf | grep -qx 'LEAD_CLUSTER=test' || fail "hos
 
 # Host cycles with a dummy agent: the lead and active briefs start and a
 # successor is queued; pausing or deleting a brief stops its agent; an agent
-# that exits is resumed, never started fresh. agents.log records each launch.
+# that exits starts fresh until it has been seen running, and resumes after.
+# agents.log records each launch.
 for a in START RESUME; do
   # shellcheck disable=SC2016  # expands in the agent's shell, not here
   printf 'AGENT_%s="echo %s \\$RI_DIRECTION >> %s/agents.log; sleep 600 #"\n' $a ${a,,} "$T"
@@ -59,11 +60,14 @@ launches() {  # launches <n>: agents.log once it has n lines
   for _ in $(seq 50); do (( $(cat "$T/agents.log" 2>/dev/null | wc -l) >= $1 )) && break; sleep 0.2; done
   cat "$T/agents.log"
 }
-cycle "started two"
+cycle "typo.md"   # the last brief listed
 for s in lead demo two; do up $s || fail "host did not start $s"; done
 grep -q afterany:7 "$T/sbatch.log" || fail "host did not queue a successor"
 grep -q "wrap exec bash $PWD/interns/bin/host.sbatch" "$T/sbatch.log" || fail "host job does not run host.sbatch from disk"
 grep -q usage "$T/host.log" && fail "host tried to open a brief with an invalid name"
+grep -q "ignoring interns/directions/Not a name.md" "$T/host.log" || fail "host did not report a brief with an invalid name"
+grep -q "ignoring interns/directions/typo.md: status is 'Active'" "$T/host.log" || fail "host did not report an unknown status"
+grep -q "ignoring.*_example" "$T/host.log" && fail "host reported the example brief"
 [[ $(launches 3 | sort) == $'start demo\nstart lead\nstart two' ]] || fail "first launches were not fresh starts"
 brief demo paused; git rm -q interns/directions/two.md
 git commit -qam "pause demo, delete two" && git push -q origin main
@@ -72,7 +76,7 @@ cycle "stopped two"
 if up demo || up two; then fail "pausing or deleting a brief did not stop its agent"; fi
 grep -q "lead had exited" "$T/host.log" || fail "host did not notice the lead exit"
 up lead || fail "host did not relaunch the lead"
-[[ $(launches 4 | tail -n1) == "resume lead" ]] || fail "the lead was not resumed after it exited"
+[[ $(launches 4 | tail -n1) == "start lead" ]] || fail "a lead never seen running was not started fresh"
 
 # An update pulled from origin reloads the running host in place: the lead keeps
 # running, and the reloaded host acts on the same update (demo active again).
@@ -88,16 +92,28 @@ cycle "started demo"
 [[ $(pane lead) == "$lead" ]] || fail "reload restarted the lead's process"
 grep -q "reloading" "$T/host.log" || fail "host did not reload after an update"
 [[ $(grep -c afterany "$T/sbatch.log") == $((n+1)) ]] || fail "reload queued another successor"
-[[ $(launches 5 | tail -n2) == $'resume lead\nresume demo' ]] || fail "reload relaunched an agent: $(tail -n2 "$T/agents.log")"
+[[ $(launches 5 | tail -n1) == "start demo" ]] || fail "reload relaunched an agent: $(tail -n2 "$T/agents.log")"
 update 'echo "if" >> interns/bin/host.sbatch'
 cycle "not reloading"
 grep -q "not reloading" "$T/host.log" || fail "host loaded an update with a syntax error"
 if ! up lead || ! up demo; then fail "a broken update stopped the agents"; fi
 update "sed -i '\$d' interns/bin/host.sbatch"; git pull -q
 
+# Both agents have now been seen running, so after an exit they resume.
+for s in lead demo; do tmux -L my-project-v2 send-keys -t "=$s:" C-c; done
+cycle "started demo"
+[[ $(launches 7 | tail -n2) == $'resume lead\nresume demo' ]] || fail "agents seen running were not resumed: $(tail -n2 "$T/agents.log")"
+
+# A brief whose branch already exists cannot be opened; the host says why.
+git push -q origin main:refs/heads/agent/taken
+brief taken active; git add -A && git commit -q -m taken && git push -q origin main
+cycle "cannot open taken"
+grep -q "cannot open taken: branch agent/taken already exists" "$T/host.log" || fail "host did not report an open failure"
+git rm -q interns/directions/taken.md && git commit -q -m untaken && git push -q origin main
+
 CLUSTER=elsewhere cycle "stopped lead"   # a second cluster runs no lead
 up lead && fail "a cluster other than LEAD_CLUSTER kept the lead"
-[[ $(launches 5 | wc -l) == 5 ]] || fail "a cluster other than LEAD_CLUSTER launched an agent"
+[[ $(launches 7 | wc -l) == 7 ]] || fail "a cluster other than LEAD_CLUSTER launched an agent"
 
 cd .wt/demo
 [[ -f interns/experiments/demo/README.md ]] || fail "open did not create the report"

@@ -16,7 +16,9 @@ push right away; if the push is rejected, pull with rebase and push again.
 Instruct a direction agent by editing its brief; it sees the change at its
 next turn. You are the only agent that edits the paper: clone it to `paper/`
 from the URL in `interns/README.md` if missing, then pull, edit, commit, push.
-Do not submit jobs or edit a direction's code.
+Do not submit jobs or edit a direction's code. If an active brief for this
+cluster has no agent (`tmux ls`), read the end of the newest
+`.wt/*-host-*.out` and tell the human why.
 
 When a direction turns `promising`, audit it before reporting it to the human
 or putting it in the paper. Every number must trace to

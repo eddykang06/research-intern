@@ -34,10 +34,13 @@ field() {  # field <direction> <key>: a frontmatter value of its brief on origin
 }
 
 log() { echo "$(date -u +%FT%TZ) $*"; }
+declare -A told
+tell() { [[ -n ${told[$*]:-} ]] || { told[$*]=1; log "$*"; }; }   # log once per run
 
 # launch <direction> <dir> <prompt> <START|RESUME>: run its agent in tmux session
-# <direction>. Only a new agent starts fresh; any other resumes its conversation
-# and, if it cannot, stays down (logged each cycle) rather than lose it.
+# <direction>. A new agent starts fresh until it is seen running a cycle later;
+# from then on it resumes its conversation and, if it cannot, stays down (logged
+# each cycle) rather than lose it.
 launch() {
   local env p cmd="AGENT_$4"
   env="export RI_DIRECTION=$1 RI_MAIN=$(printf %q "$MAIN") RI_SCRATCH=$(printf %q "${SCRATCH:+$SCRATCH/$1}")"
@@ -53,10 +56,15 @@ alive() {  # alive <direction>: its agent runs; a session left at a bare shell i
   tmux kill-session -t "=$1"; log "$1 had exited"; return 1
 }
 
+NEW=$(git rev-parse --path-format=absolute --git-path ri-new)   # directions whose agent was never seen running
 start() {
-  local s=$1 wt="$WT/$1" how=RESUME
-  alive "$s" && return
-  [[ -d $wt ]] || { "$RI_BIN/open" "$s" || return; how=START; }
+  local s=$1 wt="$WT/$1" how=RESUME out
+  if alive "$s"; then rm -f "$NEW/$s"; return; fi
+  if [[ ! -d $wt ]]; then
+    out=$("$RI_BIN/open" "$s" 2>&1) || { tell "cannot open $s: $out"; return 1; }
+    mkdir -p "$NEW" && touch "$NEW/$s"
+  fi
+  [[ -f $NEW/$s ]] && how=START
   git -C "$wt" merge -q --no-edit "origin/$BASE" || git -C "$wt" merge --abort
   launch "$s" "$wt" "$PROMPT" "$how"
 }
@@ -90,16 +98,19 @@ while true; do
   lead=$(git show "origin/$BASE:interns/ri.conf" | sed -n 's/^LEAD_CLUSTER=//p' | tr -d '\r')
   if [[ $lead == "$CLUSTER" ]]; then   # one lead per project
     active+="lead "
-    if ! alive lead; then   # the lead starts fresh once, so it never takes over a human's conversation here
-      how=RESUME; [[ -f $STARTED ]] || { how=START; touch "$STARTED"; }
+    if alive lead; then touch "$STARTED"   # until then it starts fresh, then resumes its own conversation
+    else
+      how=RESUME; [[ -f $STARTED ]] || how=START
       launch lead "$MAIN" "You are the lead agent. Read interns/AGENTS.md and follow it." "$how"
     fi
   fi
   while read -r f; do
     s=$(basename "$f" .md)
-    [[ $f == *.md && $s =~ ^[a-z0-9][a-z0-9-]*$ ]] || continue
-    c=$(field "$s" cluster)
-    [[ (-z $c || $c == "$CLUSTER") && $(field "$s" status) == active ]] || continue
+    [[ $f == *.md && $s != _* ]] || continue
+    [[ $s =~ ^[a-z0-9][a-z0-9-]*$ ]] || { tell "ignoring $f: use lowercase letters, digits and hyphens"; continue; }
+    st=$(field "$s" status) c=$(field "$s" cluster)
+    [[ $st == active || $st == paused ]] || tell "ignoring $f: status is '$st', not active or paused"
+    [[ (-z $c || $c == "$CLUSTER") && $st == active ]] || continue
     active+="$s "
     start "$s" && nudge "$s"
   done < <(git ls-tree --name-only "origin/$BASE" interns/directions/)

@@ -40,7 +40,10 @@ goal, conventions, baselines (optional), and resources such as an Overleaf
 project or a Hugging Face repo, then commit and push it. Log in to those
 services once per cluster (for example `hf auth login`).
 
-Then, on the cluster, in an up-to-date clone of the project:
+Then, on the cluster, in an up-to-date clone of the project, run your agent
+once (for example `claude`) and accept its first-run prompts, such as trusting
+the folder; the agents run in this folder and its subfolders, and would stall
+on them. Then start the host job:
 
 ```bash
 interns/bin/host
