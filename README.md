@@ -20,6 +20,13 @@ compute limits, and keeps a short **note** on its branch with its status and
 results. You talk to one **lead** agent, which follows every direction for you:
 it reads their notes and steers them by editing their briefs.
 
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/structure-dark.svg">
+    <img src="docs/structure-light.svg" width="100%" alt="You write briefs and push them to GitHub. The host job pulls them every 30 seconds and runs a lead agent and one agent per direction, each in its own git worktree; the lead steers them through their briefs and reads their notes. Direction agents submit Slurm jobs through the submit gate and push notes to their branches. You attach to talk to the lead.">
+  </picture>
+</p>
+
 The setup works with any terminal agent (Claude Code, Codex, Gemini CLI, ...) and
 needs only bash, tmux, git and Slurm. It adds a single folder, `interns/`, to your
 project repo, while keeping the project itself unchanged.
@@ -87,15 +94,6 @@ the agents resume once the new one starts. To stop everything,
 Briefs and the notebook are plain markdown, so any editor works as long as you
 push. Obsidian works well: open the project folder as a vault, and the Obsidian
 Git plugin pulls and pushes for you on a timer.
-
-## How it works
-
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/structure-dark.svg">
-    <img src="docs/structure-light.svg" width="100%" alt="You write briefs and push them to GitHub. The host job pulls them every 30 seconds and runs a lead agent and one agent per direction, each in its own git worktree; the lead steers them through their briefs and reads their notes. Direction agents submit Slurm jobs through the submit gate and push notes to their branches. You attach to talk to the lead.">
-  </picture>
-</p>
 
 ## Configs
 
