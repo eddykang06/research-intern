@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # install [project-repo]
 # Adds interns/ to a project's git repo (default: the current directory), with
-# NAME and BASE in interns/ri.conf set from the repo. Rerun to update:
-# interns/bin/ is replaced, every other existing file is kept.
+# NAME and BASE in interns/ri.conf set from the repo. Rerun to update: the
+# toolkit's files (bin/, AGENTS.md, templates/) are replaced; yours (README.md,
+# ri.conf, directions/) are kept.
 set -euo pipefail
 
 SRC=$(cd "$(dirname "$0")/interns" && pwd)
@@ -10,8 +11,10 @@ DST=$(git -C "${1:-.}" rev-parse --show-toplevel)
 NEW=$([[ -f $DST/interns/ri.conf ]] || echo 1)
 
 mkdir -p "$DST/interns"
-rm -rf "$DST/interns/bin"
-cp -R "$SRC/bin" "$DST/interns/bin"
+for f in bin AGENTS.md templates; do
+  rm -rf "${DST:?}/interns/$f"
+  cp -R "$SRC/$f" "$DST/interns/$f"
+done
 cp -Rn "$SRC/." "$DST/interns/"
 if [[ -n $NEW ]]; then
   name=$(basename "$DST" | tr '[:upper:]' '[:lower:]' | tr -cs 'a-z0-9\n' - | sed 's/^-*//; s/-*$//')

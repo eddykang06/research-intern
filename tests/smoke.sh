@@ -29,7 +29,11 @@ git commit -q --allow-empty -m init && git push -q origin main
 "$SRC/install" > /dev/null
 grep -qx 'NAME=my-project-v2' interns/ri.conf || fail "install did not set a clean NAME"
 grep -qx '.wt/' .gitignore || fail "install did not update .gitignore"
+# Reinstall replaces the toolkit's files and keeps the project's.
+for f in interns/AGENTS.md interns/templates/experiment.md interns/README.md interns/ri.conf; do echo "# local edit" >> "$f"; done
 "$SRC/install" > /dev/null || fail "reinstall failed"
+for f in AGENTS.md templates/experiment.md; do cmp -s "interns/$f" "$SRC/interns/$f" || fail "reinstall did not replace $f"; done
+for f in README.md ri.conf; do tail -n1 "interns/$f" | grep -qx '# local edit' || fail "reinstall overwrote $f"; done
 brief() { sed "s/status: paused/status: $2/" interns/directions/_example.md > "interns/directions/$1.md"; }
 brief demo active; brief two 'active  '; brief 'Not a name' active
 git add -A && git commit -q -m setup && git push -q origin main

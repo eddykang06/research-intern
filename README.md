@@ -70,9 +70,11 @@ cluster in `LEAD_CLUSTER` (`interns/ri.conf`); edit and push it to move the
 lead. The lead follows directions on every cluster through git.
 
 **Update.** Pull `~/research-interns`, rerun `~/research-interns/install` in
-your project, then commit and push. This replaces `interns/bin/` and keeps
-everything else in `interns/`. Within a minute the host job pulls the update
-and reloads itself; the agents keep running.
+your project, then commit and push. This replaces the toolkit's files
+(`bin/`, `AGENTS.md`, `templates/`) and keeps yours (`README.md`, `ri.conf`,
+`directions/`), so put project rules in `interns/README.md`, not `AGENTS.md`.
+Within a minute the host job pulls the update and reloads itself; the agents
+keep running.
 
 **Restart or stop.** The host job keeps a successor queued, so it comes back on
 its own after a time limit or node failure. Rerun `interns/bin/host` only to
