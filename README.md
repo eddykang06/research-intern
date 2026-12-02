@@ -26,7 +26,7 @@ needs only bash, tmux, git and Slurm. It adds a single folder, `interns/`, to yo
 project repo, while keeping the project itself unchanged.
 
 <p align="center">
-  <img src="docs/demo.gif" width="100%" alt="Demo: a brief is written in a markdown editor and pushed. On the cluster, interns/bin/host starts the host job. The direction agent writes its first experiment and submits it. The lead suggests two fixes to the brief and makes them, then reports how the direction turned out and checks the result against the run log and the code.">
+  <img src="docs/demo.webp" width="100%" alt="Demo: a brief is written in a markdown editor and pushed. On the cluster, interns/bin/host starts the host job. The direction agent writes its first experiment and submits it. The lead suggests two fixes to the brief and makes them, then reports how the direction turned out and checks the result against the run log and the code.">
   <br><sub>From a new brief to the lead's review.</sub>
 </p>
 
