@@ -1,9 +1,15 @@
-# research-interns
+<h1 align="center">research-interns</h1>
 
-[![ci](https://github.com/eddykang06/research-interns/actions/workflows/ci.yml/badge.svg)](https://github.com/eddykang06/research-interns/actions/workflows/ci.yml)
-[![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+<p align="center">Run your research directions as coding agents on a Slurm cluster.</p>
 
-Run your research directions as coding agents on a Slurm cluster.
+<p align="center">
+  <a href="https://github.com/eddykang06/research-interns/actions/workflows/ci.yml"><img src="https://github.com/eddykang06/research-interns/actions/workflows/ci.yml/badge.svg" alt="ci"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="license: MIT"></a>
+</p>
+
+<p align="center">
+  <img src="docs/demo.webp" width="100%" alt="Demo: a brief is written in a markdown editor and pushed. On the cluster, interns/bin/host starts the host job. The direction agent writes its first experiment and submits it. The lead suggests two fixes to the brief and makes them, then reports how the direction turned out and checks the result against the run log and the code.">
+</p>
 
 For each research direction, you write a short markdown file, a **brief**. Each
 brief gets its own agent, in its own git worktree and branch, so agents never
@@ -25,11 +31,6 @@ The setup works with any terminal agent (Claude Code, Codex, Gemini CLI, ...) an
 needs only bash, tmux, git and Slurm. It adds a single folder, `interns/`, to your
 project repo, while keeping the project itself unchanged.
 
-<p align="center">
-  <img src="docs/demo.gif" width="100%" alt="Demo: a brief is written in a markdown editor and pushed. On the cluster, interns/bin/host starts the host job. The direction agent writes its first experiment and submits it. The lead suggests two fixes to the brief and makes them, then reports how the direction turned out and checks the result against the run log and the code.">
-  <br><sub>From a new brief to the lead's review.</sub>
-</p>
-
 ## Setup
 
 In your project repo:
@@ -41,9 +42,8 @@ git add interns .gitignore && git commit -m "Add research-interns" && git push
 ```
 
 Fill in `interns/README.md`. This is the project notebook every agent follows: the
-goal, conventions, and resources (e.g. Overleaf
-project, Hugging Face repo), then commit and push it. Log in to associated resources
-services once per cluster (e.g. `hf auth login`).
+goal, conventions, and resources (e.g. an Overleaf project, a Hugging Face repo).
+Commit and push it. Log in to those services once per cluster (e.g. `hf auth login`).
 
 Then, on the cluster, in an up-to-date clone of the project, run your agent
 once (for example `claude`) and accept its first-run prompts, such as trusting
@@ -59,22 +59,22 @@ first run for the project also makes this cluster the one that runs the lead.
 ## Usage
 
 **Start a direction.** Copy `interns/directions/_example.md` to
-`interns/directions/<direction>.md`,
-describe the question and the first experiment. Set `status: active` and push.
-An agent will pick up this direction within 60 seconds. To stop it, set `status: paused`.
+`interns/directions/<direction>.md` and describe the question and the first
+experiment. Set `status: active` and push. An agent picks up the direction
+within a minute. To stop it, set `status: paused`.
 
-**Steer.** Edit one of the direction briefs or `interns/README.md` and push. The agent will receive the
-change as a diff at its next turn.
+**Steer.** Edit a direction's brief or `interns/README.md` and push. The agent
+receives the change as a diff at its next turn.
 
 **Talk to the agents.** On the cluster, run `interns/bin/attach` in the
-project's clone to talk to the lead agent. `Ctrl-b s` switches to any other agent and
-`Ctrl-b d` detaches. An agent that exits is restarted and resumes its
+project's clone to talk to the lead agent. `Ctrl-b s` switches to any other
+agent and `Ctrl-b d` detaches. An agent that exits is restarted and resumes its
 conversation.
 
 **Several clusters.** Add `cluster: <name>` to a brief to run it on one cluster
-only, and start a host job on each cluster. Each project has a single lead, on the
-cluster specified in `LEAD_CLUSTER` (`interns/ri.conf`). Edit and push it to move the
-lead. The lead follows directions on every cluster through git. To move a
+only, and start a host job on each cluster. Each project has a single lead, on
+the cluster set in `LEAD_CLUSTER` (`interns/ri.conf`). Edit and push it to move
+the lead. The lead follows directions on every cluster through git. To move a
 direction, change its `cluster:` and push. The new cluster checks out its
 branch, and a fresh agent picks up exactly from its note.
 
