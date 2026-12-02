@@ -25,6 +25,11 @@ The setup works with any terminal agent (Claude Code, Codex, Gemini CLI, ...) an
 needs only bash, tmux, git and Slurm. It adds a single folder, `interns/`, to your
 project repo, while keeping the project itself unchanged.
 
+<p align="center">
+  <a href="docs/demo.mp4"><img src="docs/demo.gif" width="100%" alt="Demo: a brief is written in a markdown editor and pushed. On the cluster, interns/bin/host starts the host job. The direction agent writes its first experiment and submits it. The lead suggests two fixes to the brief and makes them, then reports how the direction turned out and checks the result against the run log and the code."></a>
+  <br><sub>From brief to the lead's audit in about a minute, with the agents' thinking sped up 6×. <a href="docs/demo.mp4">Full-resolution video</a>.</sub>
+</p>
+
 ## Setup
 
 In your project repo:
