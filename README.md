@@ -5,18 +5,27 @@
 
 Run your research directions as coding agents on a Slurm cluster.
 
-You write a short markdown file for each research direction you want to explore. Each
-file gets an agent on its own git branch, running in a persistent tmux session that stays
-alive on a CPU job. The agent writes code for your experiments, submits jobs through a gate
-that enforces your compute limit, and keeps a short status report on its branch. You talk to a
-single lead agent that tracks each direction.
+For each research direction, you write a short markdown file, a **brief**. Each
+brief gets its own agent, working on its own git branch, in a tmux session kept
+alive by one long-running CPU job, the **host job**. The agent writes the code
+for its experiments, submits Slurm jobs through a gate that enforces your
+compute limits, and keeps a short **note** on its branch with its status and
+results. You talk to one **lead** agent, which follows every direction for you.
 
-The setup works with any terminal agent (Claude Code, Codex, Gemini CLI, etc.) and
-needs only bash, tmux, git and Slurm.
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/structure-dark.svg">
+    <img src="docs/structure-light.svg" width="100%" alt="You write briefs and push them to GitHub. The host job pulls them every 30 seconds and runs a lead agent and one agent per direction. Direction agents submit Slurm jobs through the submit gate and push notes to their branches. You attach to talk to the lead.">
+  </picture>
+</p>
+
+It works with any terminal agent (Claude Code, Codex, Gemini CLI, ...) and
+needs only bash, tmux, git and Slurm. It adds one folder, `interns/`, to your
+project; the project itself is unchanged.
 
 ## Setup
 
-From your project's repo:
+In your project's repo:
 
 ```bash
 git clone --depth 1 https://github.com/eddykang06/research-interns ~/research-interns
@@ -24,44 +33,54 @@ git clone --depth 1 https://github.com/eddykang06/research-interns ~/research-in
 git add interns .gitignore && git commit -m "Add research-interns" && git push
 ```
 
-Then, on the cluster, in a clone of the project:
+Fill in `interns/README.md`, the project notebook every agent follows: the
+goal, conventions, baselines (optional), and resources such as an Overleaf
+project or a Hugging Face repo, then commit and push it. Log in to those
+services once per cluster (for example `hf auth login`).
+
+Then, on the cluster, in an up-to-date clone of the project:
 
 ```bash
 interns/bin/host
 ```
 
-The first run asks which partition the host job should use and remembers it.
-
-Fill in `interns/README.md` with overarching goals, conventions, baselines (optional),
-and any resources the agents should reference, such as an Overleaf project or a Hugging Face
-repo (log in to these once per cluster, e.g. `hf auth login`).
+The first run asks which partition the host job should use and saves it. The
+first run for the project also makes this cluster the one that runs the lead.
 
 ## Usage
 
-To begin a new direction for your project, copy `interns/directions/_example.md` to
-`interns/directions/<direction>.md`. Describe the specific goals of this direction, as well
-as the experiments you want the agent to run. Then, set `status: active` and
-push. An agent will come to life within a minute. Set `status: paused` to stop
-it. Edits to a brief or to `interns/README.md` reach the agent as a diff at
-its next turn.
+**Start a direction.** Copy `interns/directions/_example.md` to
+`interns/directions/<direction>.md` (lowercase letters, digits and hyphens),
+describe the question and the first experiment, set `status: active` and push.
+Its agent starts within a minute. Set `status: paused` and push to stop it.
 
-To talk to the agents, run `interns/bin/attach` on the cluster. It opens the
-lead. `Ctrl-b s` switches to any other agent and `Ctrl-b d` detaches. An agent
-that exits is restarted. Add `cluster: <name>` to a brief to run it on one
-cluster only. A project has a single lead, on the cluster where you first ran
-`interns/bin/host` (`LEAD_CLUSTER` in `interns/ri.conf`; edit and push it to
-move the lead). It coordinates the directions on every cluster through git.
+**Steer.** Edit a brief or `interns/README.md` and push. The agent gets the
+change as a diff at its next turn.
 
-To update, rerun `install` and push. Within a minute the host job pulls the
-update and reloads itself; the agents keep running. Rerun `interns/bin/host`
-only to change the host job's partition, time or resources: that replaces the
-job, and the agents resume where they left off once the new one starts.
-The host job keeps a successor queued, so it comes back after a time limit or a
-node failure. To stop it, `scancel -n <NAME>-host`.
+**Talk to the agents.** On the cluster, run `interns/bin/attach` in the
+project's clone. It opens the lead; `Ctrl-b s` switches to any other agent and
+`Ctrl-b d` detaches. An agent that exits is restarted and resumes its
+conversation.
 
-Notes are plain markdown, so any editor works as long as you push
-your edits. Obsidian works well. Open the project folder as a vault, and the
-Obsidian Git plugin pulls and pushes for you on a timer.
+**Several clusters.** Add `cluster: <name>` to a brief to run it on one cluster
+only, and start a host job on each cluster. A project has a single lead, on the
+cluster in `LEAD_CLUSTER` (`interns/ri.conf`); edit and push it to move the
+lead. The lead follows directions on every cluster through git.
+
+**Update.** Pull `~/research-interns`, rerun `~/research-interns/install` in
+your project, then commit and push. This replaces `interns/bin/` and keeps
+everything else in `interns/`. Within a minute the host job pulls the update
+and reloads itself; the agents keep running.
+
+**Restart or stop.** The host job keeps a successor queued, so it comes back on
+its own after a time limit or node failure. Rerun `interns/bin/host` only to
+change the host job's partition, time or resources; it replaces the job, and
+the agents resume once the new one starts. To stop everything,
+`scancel -n <NAME>-host`.
+
+Briefs and the notebook are plain markdown, so any editor works as long as you
+push. Obsidian works well: open the project folder as a vault, and the Obsidian
+Git plugin pulls and pushes for you on a timer.
 
 ## Configs
 
@@ -69,7 +88,8 @@ Obsidian Git plugin pulls and pushes for you on a timer.
 
 | Key | Default | Meaning |
 |---|---|---|
-| `AGENT_START`, `AGENT_RESUME` | Claude Code | how to start or resume an agent |
+| `NAME`, `BASE` | set by `install` | short project name; the branch you write briefs on |
+| `AGENT_START`, `AGENT_RESUME` | Claude Code | how to start a new agent, or resume one |
 | `MAX_MINUTES`, `MAX_MEM_GB`, `MAX_GPUS` | 720, 64, 1 | limits per job |
 | `MAX_JOBS` | 2 | queued or running jobs per direction |
 | `NUDGE_MIN` | 30 | idle minutes before an agent is prompted again |
@@ -82,25 +102,28 @@ Other agents:
 | Codex CLI | `codex --dangerously-bypass-approvals-and-sandbox` | `codex --dangerously-bypass-approvals-and-sandbox resume --last` |
 | Gemini CLI | `gemini --yolo -i` | `gemini --yolo --resume latest -i` |
 
-Agents run without permission prompts. The job gate and the one-branch-per-agent
-layout are what keep them in bounds.
+Agents run without permission prompts. The job gate and one branch per agent
+keep them in bounds.
 
-`interns/ri.local.conf` is gitignored and holds settings for one cluster: the
-host partition, and optionally `SCRATCH` or any sbatch input variable such as
+`interns/ri.local.conf` is gitignored and holds one cluster's settings: the
+host job's partition and resources (saved by `interns/bin/host`), and
+optionally `SCRATCH` for large outputs or any sbatch input variable such as
 `SBATCH_ACCOUNT`.
 
 ## Layout
 
 ```
 interns/
-  README.md      goal, conventions, optional baselines, resources
-  AGENTS.md      rules the agents follow
+  README.md      project notebook: goal, conventions, optional baselines, resources
+  AGENTS.md      rules every agent follows
   ri.conf        configuration
   directions/    your briefs
-  experiments/   the agents' reports
-  runs/          the agents' run logs
-  bin/           host, submit, attach, news, open
+  templates/     the note template
+  bin/           host, attach, submit, news, open
 ```
+
+Each agent's branch adds its note, `interns/experiments/<direction>/README.md`,
+and its run log, `interns/runs/<direction>.jsonl`, one line per run.
 
 ## License
 
