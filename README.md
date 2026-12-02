@@ -6,7 +6,8 @@
 Run your research directions as coding agents on a Slurm cluster.
 
 For each research direction, you write a short markdown file, a **brief**. Each
-brief gets its own agent, working on its own git branch, in a tmux session kept
+brief gets its own agent, in its own git worktree and branch, so agents never
+touch your checkout or each other's files. The agents run in tmux sessions kept
 alive by one long-running CPU job, the **host job**. The agent writes the code
 for its experiments, submits Slurm jobs through a gate that enforces your
 compute limits, and keeps a short **note** on its branch with its status and
@@ -16,7 +17,7 @@ it reads their notes and steers them by editing their briefs.
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/structure-dark.svg">
-    <img src="docs/structure-light.svg" width="100%" alt="You write briefs and push them to GitHub. The host job pulls them every 30 seconds and runs a lead agent and one agent per direction; the lead steers them through their briefs and reads their notes. Direction agents submit Slurm jobs through the submit gate and push notes to their branches. You attach to talk to the lead.">
+    <img src="docs/structure-light.svg" width="100%" alt="You write briefs and push them to GitHub. The host job pulls them every 30 seconds and runs a lead agent and one agent per direction, each in its own git worktree; the lead steers them through their briefs and reads their notes. Direction agents submit Slurm jobs through the submit gate and push notes to their branches. You attach to talk to the lead.">
   </picture>
 </p>
 
