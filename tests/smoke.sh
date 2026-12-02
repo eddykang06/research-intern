@@ -117,7 +117,8 @@ cycle "started taken"
 [[ $(launches 8 | tail -n1) == "start taken" ]] || fail "a reopened direction did not start fresh"
 tmux -L my-project-v2 kill-session -t =taken; rm -rf .wt/taken
 cycle "started taken"
-[[ $(launches 9 | wc -l) == 9 ]] && up taken || fail "a direction whose worktree was lost was not reopened"
+up taken || fail "a direction whose worktree was lost was not reopened"
+[[ $(launches 9 | wc -l) == 9 ]] || fail "a reopened direction launched more than once"
 tmux -L my-project-v2 kill-session -t =taken
 git rm -q interns/directions/taken.md && git commit -q -m untaken && git push -q origin main
 
