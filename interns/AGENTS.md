@@ -49,8 +49,8 @@ you**, not into the code. The paper is at `$RI_MAIN/paper`; read it, never edit
 it.
 
 **Your note** is read by the lead, by you after a restart and rarely by the
-human, so keep it to about 15 lines: `status` (`running | promising | blocked |
-dead`) and a one-line `result` in the frontmatter, then the template's
+human, so keep it to about 15 lines: `status` (`running | promising |
+blocked`) and a one-line `result` in the frontmatter, then the template's
 sections. Results come from `runs/<direction>.jsonl` only, which training code
 appends to. Replace superseded text; it is not a diary. Commit and push each
 completed turn.
@@ -67,8 +67,9 @@ worth keeping to the project's Hugging Face repo under `<direction>/` with the
 
 **Evidence.** If `interns/README.md` or your brief names baselines, every
 claimed result compares against them under their protocol. Report the metric
-you measured. If the kill criterion is met, say so and set `status: dead`; a
-clean negative result is a completed direction. Never fabricate a number,
+you measured, and report negative results as plainly as positive ones. Only
+the human ends a direction, by pausing it: if your brief sets a stop condition
+and it is met, say so under **Needs you** and wait. Never fabricate a number,
 citation or run.
 
 ## Code
