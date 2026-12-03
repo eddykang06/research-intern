@@ -6,8 +6,7 @@
 # and records them as seen. Silent when nothing changed or
 # outside a direction's worktree. The first run prints the full text.
 #
-# Agents run it at the start of each turn (the host's prompt says so). It also
-# works as a prompt hook, e.g. Claude Code's UserPromptSubmit.
+# Agents run it at the start of each turn (the host's prompt says so).
 set -uo pipefail
 . "$(dirname "$0")/lib.sh"
 

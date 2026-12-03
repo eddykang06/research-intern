@@ -30,8 +30,3 @@ difference inside seed variance is not a result.
 - Paper: TODO Overleaf git URL (`https://git.overleaf.com/<id>`), cloned at `paper/`.
 - Hugging Face repo for kept artifacts: TODO `<org>/<repo>`.
 - Datasets and models to use: TODO.
-
-## Retired directions
-
-| direction | retired | why |
-|---|---|---|
