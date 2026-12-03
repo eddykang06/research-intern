@@ -29,11 +29,14 @@ git commit -q --allow-empty -m init && git push -q origin main
 "$SRC/install" > /dev/null
 grep -qx 'NAME=my-project-v2' interns/ri.conf || fail "install did not set a clean NAME"
 grep -qx '.wt/' .gitignore || fail "install did not update .gitignore"
-# Reinstall replaces the toolkit's files and keeps the project's.
-for f in interns/AGENTS.md interns/templates/experiment.md interns/README.md interns/ri.conf; do echo "# local edit" >> "$f"; done
+# Reinstall replaces the toolkit's files and keeps the project's. ghost is the
+# lead's notes to a direction with no brief, written like an active brief: it
+# must never be treated as one.
+mkdir interns/lead; sed 's/status: paused/status: active/' interns/directions/_example.md > interns/lead/ghost.md
+for f in interns/AGENTS.md interns/templates/experiment.md interns/README.md interns/ri.conf interns/lead/ghost.md; do echo "# local edit" >> "$f"; done
 "$SRC/install" > /dev/null || fail "reinstall failed"
 for f in AGENTS.md templates/experiment.md; do cmp -s "interns/$f" "$SRC/interns/$f" || fail "reinstall did not replace $f"; done
-for f in README.md ri.conf; do tail -n1 "interns/$f" | grep -qx '# local edit' || fail "reinstall overwrote $f"; done
+for f in README.md ri.conf lead/ghost.md; do tail -n1 "interns/$f" | grep -qx '# local edit' || fail "reinstall overwrote $f"; done
 brief() { sed "s/status: paused/status: $2/" interns/directions/_example.md > "interns/directions/$1.md"; }
 brief demo active; brief two 'active  '; brief 'Not a name' active; brief typo Active
 git add -A && git commit -q -m setup && git push -q origin main
@@ -62,6 +65,8 @@ launches() {  # launches <n>: agents.log once it has n lines
 }
 cycle "typo.md"   # the last brief listed
 for s in lead demo two; do up $s || fail "host did not start $s"; done
+up ghost && fail "host started an agent for the lead's notes"
+grep -q ghost "$T/host.log" && fail "host read the lead's notes as a brief"
 grep -q afterany:7 "$T/sbatch.log" || fail "host did not queue a successor"
 grep -q "wrap exec bash $PWD/interns/bin/host.sbatch" "$T/sbatch.log" || fail "host job does not run host.sbatch from disk"
 grep -q usage "$T/host.log" && fail "host tried to open a brief with an invalid name"
@@ -142,5 +147,29 @@ done
 { job "--time=13:00:00|--mem=8G"; echo hostname; echo "#SBATCH --time=60"; } > bad.sbatch; bad "#SBATCH after a command"
 interns/bin/news | grep -q 'full text' || fail "news printed nothing on first run"
 [[ -z $(interns/bin/news) ]] || fail "news repeated itself"
+
+# The lead's notes reach the one direction they are for: in full the first
+# time, then as diffs, alongside the human's brief edits; deleting them is
+# silent, and notes written again come in full.
+push() {  # push <message> <shell command>: run it in the main checkout, commit, push
+  (cd "$T/My_Project.v2" && git pull -q --rebase && eval "$2" && git add -A interns && git commit -q -m "$1" && git push -q origin main)
+}
+note() { printf '%s\n' "$2" >> "interns/lead/$1.md"; }
+news() { out=$(interns/bin/news); }
+has() { grep -qF -- "$1" <<< "$out" || fail "$2: news printed: $out"; }
+hasnt() { if grep -qF -- "$1" <<< "$out"; then fail "$2: news printed: $out"; fi; }
+push "note two" 'note two "only for two"'
+news; [[ -z $out ]] || fail "news showed another direction's notes: $out"
+push "note demo" 'note demo "use 5 seeds"'
+news; has "### interns/lead/demo.md (full text)" "the first notes were not shown in full"; has "use 5 seeds" "the notes' text was missing"
+hasnt "only for two" "news leaked another direction's notes"; hasnt interns/directions "news showed an unchanged brief"
+push "note and brief" 'note demo "drop alpha 10"; echo "Also try lasso." >> interns/directions/demo.md'
+news; has "+drop alpha 10" "an edit to the notes was not shown as a diff"; hasnt "(full text)" "an edit was shown in full"
+has "+Also try lasso." "a brief edit pushed with the notes was missing"
+news; [[ -z $out ]] || fail "news repeated the notes: $out"
+push "unnote" 'git rm -q interns/lead/demo.md'
+news; [[ -z $out ]] || fail "news reported deleted notes: $out"
+push "renote" 'note demo "start over"'
+news; has "### interns/lead/demo.md (full text)" "notes written again were not shown in full"; hasnt "use 5 seeds" "old notes came back"
 
 echo "smoke test passed"

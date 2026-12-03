@@ -18,7 +18,8 @@ alive by one long-running CPU job, the **host job**. Each agent writes the code
 for its experiments, submits Slurm jobs through a gate that enforces your
 compute limits, and keeps a short **note** on its branch with its status and
 results. You talk to one **lead** agent, which follows every direction for you:
-it reads their notes and steers them by editing their briefs.
+it reads their notes and steers them through notes of its own, never by
+editing your briefs.
 
 <p align="center">
   <picture>
@@ -64,7 +65,9 @@ experiment. Set `status: active` and push. An agent picks up the direction
 within a minute. To stop it, set `status: paused`.
 
 **Steer.** Edit a direction's brief or `interns/README.md` and push. The agent
-receives the change as a diff at its next turn.
+receives the change as a diff at its next turn. The lead steers through
+`interns/lead/<direction>.md` instead, and where the two conflict, the agent
+follows you.
 
 **Talk to the agents.** On the cluster, run `interns/bin/attach` in the
 project's clone to talk to the lead agent. `Ctrl-b s` switches to any other
@@ -131,6 +134,7 @@ interns/
   AGENTS.md      rules every agent follows
   ri.conf        configuration
   directions/    your briefs
+  lead/          the lead's notes to each direction
   templates/     the note template
   bin/           host, attach, submit, news, open
 ```

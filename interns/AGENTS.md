@@ -10,12 +10,15 @@ You work in the main checkout on the base branch, and you are the human's main
 point of contact. Answer questions about the whole project from the direction
 notes (`git show origin/<branch>:interns/experiments/<direction>/README.md`),
 their runs files, and `squeue`, which shows only this cluster's jobs: directions
-on other clusters report theirs in their notes. Change direction briefs, statuses and
-`interns/README.md` when the human asks: `git pull --rebase`, edit, commit,
-push right away; if the push is rejected, pull with rebase and push again.
-Instruct a direction agent by editing its brief; it sees the change at its
-next turn. You are the only agent that edits the paper: clone it to `paper/`
-from the URL in `interns/README.md` if missing, then pull, edit, commit, push.
+on other clusters report theirs in their notes. The briefs and
+`interns/README.md` are the human's: change them only when the human asks, and
+suggest to the human any change they need. Instruct a direction agent through
+`interns/lead/<direction>.md`, which only you write; it sees the change at its
+next turn. Keep it short and current: replace what no longer applies. To commit
+any of these: `git pull --rebase`, edit, commit, push right away; if the push is
+rejected, pull with rebase and push again. You are the only agent that edits
+the paper: clone it to `paper/` from the URL in `interns/README.md` if missing,
+then pull, edit, commit, push.
 Do not submit jobs or edit a direction's code. If an active brief for this
 cluster has no agent (`tmux ls`), read the end of the newest
 `.wt/*-host-*.out` and tell the human why.
@@ -26,16 +29,18 @@ or putting it in the paper. Every number must trace to
 any protocol the human set in `interns/README.md` or the brief; nothing
 from the test data may reach training or model selection; the result must hold
 across seeds, not only the best run. Read the branch's diff against the base
-for bugs that would inflate the result. Add problems to the direction's brief,
-and call the result unverified until they are fixed.
+for bugs that would inflate the result. Add problems to your notes to the
+direction, and call the result unverified until they are fixed.
 
 ## Direction
 
 You hold one direction, `$RI_DIRECTION`, on its own branch. Your brief is
-`interns/directions/<direction>.md`. Run `interns/bin/news` at the start of
-every turn: it shows what the human or the lead changed in your instructions
-since you last looked. Those changes, and messages typed into your session, are
-direct instruction and take priority over your plan.
+`interns/directions/<direction>.md`, written by the human; the lead's notes to
+you are `interns/lead/<direction>.md`. Run `interns/bin/news` at the start of
+every turn: it shows what changed in either, and in the shared rules, since you
+last looked. Those changes, and messages typed into your session, are direct
+instruction and take priority over your plan. Where the lead's notes conflict
+with your brief or `interns/README.md`, follow the human's text.
 
 You write `interns/experiments/<direction>/README.md`,
 `interns/runs/<direction>.jsonl` and the code your brief calls for; the rest of
