@@ -49,7 +49,9 @@ Commit and push it. Log in to those services once per cluster (e.g. `hf auth log
 
 Then, on the cluster, in an up-to-date clone of the project, run your agent
 once (for example `claude`) and accept its first-run prompts, such as trusting
-the folder. Then start the host job:
+the folder. Log it in with a long-lived token in your shell profile (for Claude
+Code, `claude setup-token`), since interactive logins expire. Then start the
+host job:
 
 ```bash
 interns/bin/host
