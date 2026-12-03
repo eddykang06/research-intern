@@ -30,8 +30,9 @@ editing your briefs.
 </p>
 
 The setup works with any terminal agent (Claude Code, Codex, Gemini CLI, ...) and
-needs only bash, tmux, git and Slurm. It adds a single folder, `interns/`, to your
-project repo, while keeping the project itself unchanged.
+needs only Slurm, git 2.31+ and [tmux](https://github.com/tmux/tmux/wiki/Installing)
+on the cluster. It adds a single folder, `interns/`, to your project repo, while
+keeping the project itself unchanged.
 
 ## Setup
 
