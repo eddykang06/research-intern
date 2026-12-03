@@ -3,6 +3,7 @@
 <p align="center">Run your research ideas as coding agents on a Slurm cluster.</p>
 
 <p align="center">
+  <a href="https://github.com/eddykang06/research-interns/releases"><img src="https://img.shields.io/github/v/release/eddykang06/research-interns" alt="release"></a>
   <a href="https://github.com/eddykang06/research-interns/actions/workflows/ci.yml"><img src="https://github.com/eddykang06/research-interns/actions/workflows/ci.yml/badge.svg" alt="ci"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="license: MIT"></a>
 </p>
