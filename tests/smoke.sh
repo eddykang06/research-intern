@@ -33,10 +33,10 @@ grep -qx '.wt/' .gitignore || fail "install did not update .gitignore"
 # lead's notes to a direction with no brief, written like an active brief: it
 # must never be treated as one.
 mkdir interns/lead; sed 's/status: paused/status: active/' interns/directions/_example.md > interns/lead/ghost.md
-for f in interns/AGENTS.md interns/templates/experiment.md interns/README.md interns/ri.conf interns/lead/ghost.md; do echo "# local edit" >> "$f"; done
+for f in interns/AGENTS.md interns/templates/experiment.md interns/README.md interns/ri.conf interns/directions/_example.md interns/lead/ghost.md; do echo "# local edit" >> "$f"; done
 "$SRC/install" > /dev/null || fail "reinstall failed"
 for f in AGENTS.md templates/experiment.md; do cmp -s "interns/$f" "$SRC/interns/$f" || fail "reinstall did not replace $f"; done
-for f in README.md ri.conf lead/ghost.md; do tail -n1 "interns/$f" | grep -qx '# local edit' || fail "reinstall overwrote $f"; done
+for f in README.md ri.conf directions/_example.md lead/ghost.md; do tail -n1 "interns/$f" | grep -qx '# local edit' || fail "reinstall overwrote $f"; done
 brief() { sed "s/status: paused/status: $2/" interns/directions/_example.md > "interns/directions/$1.md"; }
 brief demo active; brief two 'active  '; brief 'Not a name' active; brief typo Active
 git add -A && git commit -q -m setup && git push -q origin main
