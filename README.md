@@ -1,6 +1,6 @@
 <h1 align="center">research-interns</h1>
 
-<p align="center">Run your research directions as coding agents on a Slurm cluster.</p>
+<p align="center">Run your research ideas as coding agents on a Slurm cluster.</p>
 
 <p align="center">
   <a href="https://github.com/eddykang06/research-interns/actions/workflows/ci.yml"><img src="https://github.com/eddykang06/research-interns/actions/workflows/ci.yml/badge.svg" alt="ci"></a>
