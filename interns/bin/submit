@@ -16,11 +16,12 @@ command -v sbatch >/dev/null || die "sbatch not found; submit from a Slurm clust
 
 refuse() { echo "REFUSING: $*" >&2; exit 1; }
 
-# The header as Slurm reads it: #SBATCH lines up to the first command, split
-# into words. Environment variables would override its limits, so drop those.
+# The header as Slurm reads it: #SBATCH lines up to the first command, without
+# trailing comments, split into words. Environment variables would override its
+# limits, so drop those.
 set -f
 # shellcheck disable=SC2207
-H=($(awk '/^#SBATCH/ {sub(/^#SBATCH/, ""); print; next} /^[[:space:]]*(#|$)/ {next} {exit}' "$SCRIPT"))
+H=($(awk '/^#SBATCH/ {sub(/^#SBATCH/, ""); sub(/[[:space:]]#.*/, ""); print; next} /^[[:space:]]*(#|$)/ {next} {exit}' "$SCRIPT"))
 set +f
 unset SBATCH_TIMELIMIT SBATCH_MEM_PER_NODE SBATCH_MEM_PER_CPU SBATCH_MEM_PER_GPU SBATCH_GRES \
   SBATCH_GPUS SBATCH_GPUS_PER_NODE SBATCH_GPUS_PER_TASK SBATCH_GPUS_PER_SOCKET SBATCH_ARRAY_INX SBATCH_EXCLUSIVE
@@ -54,7 +55,9 @@ MB=${BASH_REMATCH[1]}; [[ ${BASH_REMATCH[2]} == G ]] && MB=$(( MB * 1024 ))
 (( MB <= MAX_MEM_GB * 1024 )) || refuse "--mem=$MEM exceeds the ${MAX_MEM_GB}G limit; request about 1.5x the measured peak (sacct -o MaxRSS)."
 
 N_GPU=0
-if [[ $GRES == gpu* ]]; then N_GPU=${GRES##*:}; [[ $N_GPU =~ ^[0-9]+$ ]] || N_GPU=1; fi
+# gpu[:type][:count] anywhere in a comma-separated --gres, e.g. gpu:l40s:2,vram:48G
+if [[ ,$GRES, =~ ,gpu(:[A-Za-z][A-Za-z0-9_-]*)?(:([0-9]+))?, ]]; then N_GPU=${BASH_REMATCH[3]:-1}
+elif [[ $GRES == *gpu* ]]; then refuse "cannot read --gres=$GRES; use gpu[:type][:count]."; fi
 (( N_GPU <= MAX_GPUS )) || refuse "--gres=$GRES exceeds the $MAX_GPUS-GPU limit."
 [[ -z $NODES || $NODES == 1 ]] || refuse "--nodes=$NODES; jobs are single-node."
 
