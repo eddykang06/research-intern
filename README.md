@@ -39,7 +39,7 @@ keeping the project itself unchanged.
 In your project repo:
 
 ```bash
-git clone --depth 1 https://github.com/eddykang06/research-interns ~/research-interns
+git clone --depth 1 --branch v0.2.0 https://github.com/eddykang06/research-interns ~/research-interns
 ~/research-interns/install
 git add interns .gitignore && git commit -m "Add research-interns" && git push
 ```
@@ -85,12 +85,22 @@ the lead. The lead follows directions on every cluster through git. To move a
 direction, change its `cluster:` and push. The new cluster checks out its
 branch, and a fresh agent picks up exactly from its note.
 
-**Update.** Pull `~/research-interns`, rerun `~/research-interns/install` in
-your project, then commit and push. This replaces the toolkit's files
-(`bin/`, `AGENTS.md`, `templates/`) and keeps yours (`README.md`, `ri.conf`,
-`directions/`), so put project rules in `interns/README.md`, not `AGENTS.md`.
-Within a minute the host job pulls the update and reloads itself; the agents
-keep running.
+**Update.** Pick a version from
+[Releases](https://github.com/eddykang06/research-interns/releases), read its
+upgrade notes, then run this in your project:
+
+```bash
+git -C ~/research-interns fetch -q --depth 1 origin tag <version>
+git -C ~/research-interns checkout -q <version>
+~/research-interns/install
+```
+
+`install` refuses to run over uncommitted changes in `interns/`. It replaces
+the toolkit's files (`bin/`, `AGENTS.md`, `templates/`) and keeps yours
+(`README.md`, `ri.conf`, `directions/`, `lead/`), so put project rules in
+`interns/README.md`, not `AGENTS.md`. Commit and push what it changed: within
+a minute each host job reloads itself, and the agents keep running. To undo an
+update, revert that commit.
 
 **Restart or stop.** The host job keeps a successor queued, so it comes back on
 its own after a time limit or node failure. Rerun `interns/bin/host` only to
@@ -137,6 +147,7 @@ interns/
   README.md      project notebook: goal, conventions, optional baselines, resources
   AGENTS.md      rules every agent follows
   ri.conf        configuration
+  VERSION        the installed release, written by install
   directions/    your briefs
   lead/          the lead's notes to each direction
   templates/     the note template

@@ -5,5 +5,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: shellcheck install tests/smoke.sh interns/bin/*
+        with:
+          fetch-depth: 0   # tests/upgrade.sh installs each earlier release
+      - run: shellcheck install tests/*.sh interns/bin/*
       - run: tests/smoke.sh
+      - run: tests/upgrade.sh
