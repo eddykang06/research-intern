@@ -109,7 +109,7 @@ update "sed -i '\$d' interns/bin/host.sbatch"; git pull -q
 # Both agents have now been seen running, so after an exit they resume.
 for s in lead demo; do tmux -L my-project-v2 send-keys -t "=$s:" C-c; done
 cycle "started demo"
-[[ $(launches 7 | tail -n2) == $'resume lead\nresume demo' ]] || fail "agents seen running were not resumed: $(tail -n2 "$T/agents.log")"
+[[ $(launches 7 | tail -n2 | sort) == $'resume demo\nresume lead' ]] || fail "agents seen running were not resumed: $(tail -n2 "$T/agents.log")"
 
 # A brief whose branch already exists (opened on another cluster, or before a
 # fresh clone) is not opened again unless it is pinned to this cluster; then its
@@ -139,14 +139,24 @@ cd .wt/demo
 job() { printf '#!/bin/bash\n'; tr '|' '\n' <<< "$1" | sed 's/^/#SBATCH /'; }   # | separates header lines
 job "--time=1:00:00|--mem=8G" > ok.sbatch
 DESC=ok interns/bin/submit ok.sbatch | grep -q 'submitted 42' || fail "submit refused a valid job"
+# Trailing comments are not options; a GPU count is read from any gpu[:type][:count] entry.
+for h in "--time=60  # not -t 13:00:00 nor --time=99999|--mem=8G # peak 5G" "--time=60|--mem=8G|--gres=gpu:1,vram:48G" \
+         "--time=60|--mem=8G|--gres=gpu:l40s:1" "--time=60|--mem=8G|--gres=vram:48G,gpu:1" "--time=60|--mem=8G|--gres=gpu"; do
+  job "$h" > ok.sbatch; DESC=ok interns/bin/submit ok.sbatch > /dev/null 2>&1 || fail "submit refused: $h"
+done
 SBATCH_TIMELIMIT=13:00:00 DESC=ok interns/bin/submit ok.sbatch > /dev/null
 grep -q 13:00:00 "$T/sbatch.log" && fail "submit passed SBATCH_TIMELIMIT through"
 bad() { if DESC=x interns/bin/submit bad.sbatch > /dev/null 2>&1; then fail "submit accepted: $1"; fi; }
 for h in "--mem=8G" "--time=13:00:00|--mem=8G" "--time=60|--mem=100G" "--time=60|--mem=8G|--array=1-2" \
-         "--time=0|--mem=8G" "--time=60|--mem=0" "--time=60|--mem=8G --time=13:00:00"; do
+         "--time=0|--mem=8G" "--time=60|--mem=0" "--time=60|--mem=8G --time=13:00:00" "--time=13:00:00 # 1 h|--mem=8G" \
+         "--time=60|--mem=8G|--gres=gpu:2,vram:48G" "--time=60|--mem=8G|--gres=gpu:l40s:2" "--time=60|--mem=8G|--gres=vram:48G,gpu:2" \
+         "--time=60|--mem=8G|--gres=gpu:1:x"; do
   job "$h" > bad.sbatch; bad "$h"
 done
 { job "--time=13:00:00|--mem=8G"; echo hostname; echo "#SBATCH --time=60"; } > bad.sbatch; bad "#SBATCH after a command"
+echo MAX_GPUS=0 >> "$T/My_Project.v2/interns/ri.local.conf"   # a gpu without a count is one GPU
+for g in gpu gpu:l40s; do job "--time=60|--mem=8G|--gres=$g" > bad.sbatch; bad "--gres=$g with MAX_GPUS=0"; done
+sed -i '$d' "$T/My_Project.v2/interns/ri.local.conf"
 interns/bin/news | grep -q 'full text' || fail "news printed nothing on first run"
 [[ -z $(interns/bin/news) ]] || fail "news repeated itself"
 
