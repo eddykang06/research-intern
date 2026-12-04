@@ -2,29 +2,53 @@
 # install [project-repo]
 # Adds interns/ to a project's git repo (default: the current directory), with
 # NAME and BASE in interns/ri.conf set from the repo. Rerun to update: the
-# toolkit's files (bin/, AGENTS.md, templates/) are replaced; yours (README.md,
-# ri.conf, directions/) are kept.
+# toolkit's files (bin/, AGENTS.md, templates/, VERSION) are replaced; yours
+# (README.md, ri.conf, directions/, lead/) are kept. It refuses to run over
+# uncommitted changes in interns/, so an update is one commit to review or revert.
 set -euo pipefail
 
 SRC=$(cd "$(dirname "$0")/interns" && pwd)
 DST=$(git -C "${1:-.}" rev-parse --show-toplevel)
-NEW=$([[ -f $DST/interns/ri.conf ]] || echo 1)
+VERSION=unknown
+[[ -e $SRC/../.git ]] && VERSION=$(git -C "$SRC" describe --tags --always --dirty)
 
+# v0.1 installed research/; it is now interns/.
+OLD=
+[[ ! -e $DST/interns && $(head -n1 "$DST/research/ri.conf" 2>/dev/null) == "# research-intern project config"* ]] && OLD=research
+
+dirty=$(git -C "$DST" status --porcelain -- interns ${OLD:+"$OLD"})
+[[ -z $dirty ]] || { printf 'install: commit or stash your changes first:\n%s\n' "$dirty" >&2; exit 1; }
+
+edit() { sed -i.bak -E "$1" "$2" && rm "$2.bak"; }   # portable sed -i
+if [[ -n $OLD ]]; then
+  mv "$DST/research" "$DST/interns"
+  edit 's#(^|[^[:alnum:]_.~/-])research/#\1interns/#g' "$DST/interns/ri.conf"
+  [[ ! -f $DST/.gitignore ]] || edit 's#^research/ri\.local\.conf$#interns/ri.local.conf#' "$DST/.gitignore"
+fi
+
+NEW=$([[ -f $DST/interns/ri.conf ]] || echo 1)
+WAS=$(cat "$DST/interns/VERSION" 2>/dev/null || echo "an earlier version")
 mkdir -p "$DST/interns"
 for f in bin AGENTS.md templates; do
   rm -rf "${DST:?}/interns/$f"
   cp -R "$SRC/$f" "$DST/interns/$f"
 done
 cp -Rn "$SRC/." "$DST/interns/"
+echo "$VERSION" > "$DST/interns/VERSION"
 if [[ -n $NEW ]]; then
   name=$(basename "$DST" | tr '[:upper:]' '[:lower:]' | tr -cs 'a-z0-9\n' - | sed 's/^-*//; s/-*$//')
   base=$(git -C "$DST" rev-parse --abbrev-ref HEAD)
-  sed -i.bak -e "s|^NAME=.*|NAME=$name|" -e "s|^BASE=.*|BASE=$base|" "$DST/interns/ri.conf"
-  rm "$DST/interns/ri.conf.bak"
+  edit "s|^NAME=.*|NAME=$name|; s|^BASE=.*|BASE=$base|" "$DST/interns/ri.conf"
 fi
 for l in .wt/ paper/ .obsidian/ interns/ri.local.conf; do
   grep -qxF "$l" "$DST/.gitignore" 2>/dev/null || echo "$l" >> "$DST/.gitignore"
 done
 
-echo "Installed interns/ in $DST. Commit and push it, then on the cluster run
-interns/bin/host from a clone of the project."
+if [[ -n $NEW ]]; then
+  echo "Installed research-interns $VERSION in $DST. Commit and push it, then on
+the cluster run interns/bin/host from a clone of the project."
+else
+  echo "Updated research-interns from $WAS to $VERSION in $DST:"
+  git -C "$DST" status --short -uall -- interns .gitignore ${OLD:+"$OLD"}
+  echo "Commit and push it; each host job reloads within a minute. To undo, revert the commit."
+fi

@@ -10,7 +10,8 @@ set -a
 set +a
 
 # Per-cluster keys; ri.local.conf may set them. LEAD_CLUSTER is set by the
-# first interns/bin/host of the project.
+# first interns/bin/host of the project. A key added to ri.conf after v0.1 needs
+# a default here too: an update never rewrites a project's ri.conf.
 : "${CLUSTER:=$(scontrol show config 2>/dev/null | awk '$1 == "ClusterName" {print $3}')}"
 : "${LEAD_CLUSTER:=}" "${SCRATCH:=}"
 : "${HOST_PARTITION:=}" "${HOST_TIME:=}" "${HOST_CPUS:=2}" "${HOST_MEM:=8G}"

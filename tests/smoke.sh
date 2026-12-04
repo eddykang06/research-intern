@@ -29,11 +29,13 @@ git commit -q --allow-empty -m init && git push -q origin main
 "$SRC/install" > /dev/null
 grep -qx 'NAME=my-project-v2' interns/ri.conf || fail "install did not set a clean NAME"
 grep -qx '.wt/' .gitignore || fail "install did not update .gitignore"
+git add -A && git commit -q -m install
 # Reinstall replaces the toolkit's files and keeps the project's. ghost is the
 # lead's notes to a direction with no brief, written like an active brief: it
 # must never be treated as one.
 mkdir interns/lead; sed 's/status: paused/status: active/' interns/directions/_example.md > interns/lead/ghost.md
 for f in interns/AGENTS.md interns/templates/experiment.md interns/README.md interns/ri.conf interns/directions/_example.md interns/lead/ghost.md; do echo "# local edit" >> "$f"; done
+git add -A && git commit -q -m "local edits"
 "$SRC/install" > /dev/null || fail "reinstall failed"
 for f in AGENTS.md templates/experiment.md; do cmp -s "interns/$f" "$SRC/interns/$f" || fail "reinstall did not replace $f"; done
 for f in README.md ri.conf directions/_example.md lead/ghost.md; do tail -n1 "interns/$f" | grep -qx '# local edit' || fail "reinstall overwrote $f"; done
